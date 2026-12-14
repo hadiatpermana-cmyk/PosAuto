@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Master Barang - PosApp</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="tailwind.css">
+    <style>
+        :root { 
+            --bg-main: #f8f9fa; 
+            --bg-card: #ffffff; 
+            --text-main: #2d3436; 
+            --text-muted: #888888; 
+            --border-line: #e0e0e0; 
+            --p-color: #334155; 
+            --blue: #1ba0e2; 
+            --red: #f05050; 
+            --green: #27c24c; 
+            --sidebar-width: 250px; 
+            --topbar-height: 60px; 
+        }
+        [data-theme="dark"] { 
+            --bg-main: #121212; 
+            --bg-card: #1e1e1e; 
+            --text-main: #f1f2f6; 
+            --text-muted: #aaaaaa; 
+            --border-line: #333333; 
+        }
+
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Roboto Condensed', sans-serif; 
+            margin: 0; 
+            background: var(--bg-main); 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; 
+            overflow: hidden; 
+            color: var(--text-main); 
+        }
+
+        /* Topbar Header */
+        .topbar { 
+            height: var(--topbar-height); 
+            background: var(--bg-card); 
+            padding: 0 20px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08); 
+            z-index: 1000; 
+            flex-shrink: 0; 
+            border-bottom: 3px solid var(--p-color); 
+        }
+        .topbar-left, .topbar-right { display: flex; align-items: center; gap: 15px; }
+        .topbar-user { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .menu-toggle { 
+            background: var(--bg-main); 
+            border: 1px solid var(--border-line); 
+            font-size: 20px; 
+            cursor: pointer; 
+            color: var(--text-main); 
+            border-radius: 6px; 
+            width: 40px; 
+            height: 40px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            transition: background 0.2s;
+        }
+        .menu-toggle:hover { background: var(--border-line); }
+        .store-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; text-decoration: none; }
+        .store-logo { 
+            width: 35px; 
+            height: 35px; 
+            background: var(--bg-main); 
+            border-radius: 6px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 20px; 
+            overflow: hidden; 
+            border: 1px solid var(--border-line);
+        }
+        .store-info h3 { margin: 0; font-size: 16px; color: var(--p-color); }
+        .store-info p { margin: 0; font-size: 12px; color: var(--text-muted); text-transform: capitalize; }
+
+        .btn-theme { background: none; border: none; font-size: 20px; cursor: pointer; padding: 0; }
+        .btn-logout { background: none; border: none; color: var(--red); cursor: pointer; font-weight: bold; font-size: 13px; text-decoration: underline; }
+
+        /* Main Container & Sidebar */
+        .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+        .sidebar { 
+            width: var(--sidebar-width); 
+            background: var(--bg-card); 
+            border-right: 1px solid var(--border-line); 
+            display: flex; 
+            flex-direction: column; 
+            overflow-y: auto; 
+            flex-shrink: 0; 
+            z-index: 900; 
+            transition: width 0.3s ease; 
+        }
+        .sidebar.collapsed { width: 0; border: none; }
+        .nav-menu { padding: 15px 0; width: var(--sidebar-width); }
+        .nav-item { 
+            padding: 12px 20px; 
+            display: block; 
+            color: var(--text-main); 
+            text-decoration: none; 
+            font-size: 14px; 
+            border-bottom: 1px solid var(--border-line); 
+            cursor: pointer; 
+            font-weight: bold; 
+            white-space: nowrap; 
+            transition: background 0.2s;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--bg-main); color: var(--p-color); border-right: 4px solid var(--p-color); }
+
+        /* Area Konten Utama */
+        .content-area { padding: 20px; overflow-y: auto; flex: 1; position: relative; width: 100%; display: flex; flex-direction: column; }
+        #loader { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-main); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 999; color: var(--text-muted); }
+        
+        .card { background: var(--bg-card); border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 1px solid var(--border-line); display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; flex-shrink: 0; }
+        
+        .table-wrapper { flex: 1; overflow-y: auto; border: 1px solid var(--border-line); border-radius: 8px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+        th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border-line); color: var(--text-main); background: var(--bg-card); }
+        th { position: sticky; top: 0; z-index: 10; background: var(--bg-main); font-weight: bold; text-transform: uppercase; font-size: 11px; color: var(--text-muted); box-shadow: inset 0 -1px 0 var(--border-line); }
+
+        .btn-action { padding: 8px 15px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; font-family: inherit; }
+        .btn-icon { background: transparent; color: var(--p-color); font-size: 18px; border: none; cursor: pointer; transition: transform 0.2s; padding: 5px; border-radius: 5px; }
+        .btn-icon:hover { background: var(--bg-main); transform: scale(1.1); }
+        .link-kembali { color: var(--green); text-decoration: none; font-weight: bold; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; }
+        .link-kembali:hover { text-decoration: underline; }
+
+        /* Modal Style */
+        .modal { display: none; position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; padding: 12px; box-sizing: border-box; overflow-y: auto; background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { background: var(--bg-card); padding: 25px; border-radius: 12px; width: min(90%, 480px); max-width: calc(100vw - 24px); box-sizing: border-box; border: 1px solid var(--border-line); max-height: calc(100dvh - 24px); overflow-y: auto; position: relative; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .modal-header h3 { margin: 0; font-size: 16px; }
+        .btn-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); font-weight: bold; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 12px; color: var(--text-muted); text-transform: uppercase; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border-line); border-radius: 6px; background: var(--bg-main); color: var(--text-main); font-family: inherit; font-weight: bold; }
+        
+        .badge-stok { background: var(--bg-main); padding: 6px 12px; border-radius: 6px; display: inline-block; border: 1px solid var(--border-line); line-height: 1.3; }
+        .badge-kritis { background: rgba(240, 80, 80, 0.08); color: var(--red); padding: 6px 12px; border-radius: 6px; display: inline-block; border: 1px solid var(--red); line-height: 1.3; }
+        .badge-kategori { background: rgba(27, 160, 226, 0.1); color: var(--blue); padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px; border: 1px solid var(--blue); }
+        .barang-name-button { padding:0; border:0; border-radius:0; background:transparent; color:var(--p-color); font:inherit; font-weight:700; text-align:left; text-decoration:underline; cursor:pointer; }
+        .barang-detail-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin:16px 0; }
+        .barang-detail-item { min-width:0; padding:10px 12px; border:1px solid var(--border-line); border-radius:8px; }
+        .barang-detail-item span { display:block; margin-bottom:4px; color:var(--text-muted); font-size:11px; font-weight:700; text-transform:uppercase; }
+        .barang-detail-item strong { display:block; overflow-wrap:anywhere; color:var(--text-main); font-size:14px; }
+        .filter-container { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .filter-container select { padding: 6px 12px; border: 1px solid var(--border-line); border-radius: 6px; background: var(--bg-main); color: var(--text-main); font-weight: bold; font-family: inherit; font-size: 13px; outline: none; }
+
+        /* Indikator Jaringan */
+        .network-status { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 20px; background: var(--bg-main); font-size: 12px; font-weight: 800; border: 1px solid var(--border-line); }
+        .network-status .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .network-status.online .dot { background-color: #10b981; animation: pulse-green 1.5s infinite; }
+        .network-status.online .status-text { color: #10b981; }
+        .network-status.offline .dot { background-color: #ef4444; animation: pulse-red 1.5s infinite; }
+        .network-status.offline .status-text { color: #ef4444; }
+        @keyframes pulse-green { 0% { transform: scale(0.95); } 70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } 100% { transform: scale(0.95); } }
+        @keyframes pulse-red { 0% { transform: scale(0.95); } 70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } 100% { transform: scale(0.95); } }
+
+        @media (max-width: 600px) {
+            :root { --topbar-height: 104px; }
+            body { height: 100vh; height: 100dvh; }
+            .topbar {
+                height: auto;
+                min-height: var(--topbar-height);
+                padding: 8px 12px;
+                box-sizing: border-box;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .topbar-left, .topbar-right {
+                flex: 1 1 100%;
+                min-width: 0;
+                gap: 8px;
+            }
+            .topbar-left { justify-content: flex-start; }
+            .topbar-right { justify-content: space-between; margin: 0; }
+            .store-brand, .store-info { min-width: 0; }
+            .topbar .store-info p { display: block !important; }
+            .topbar-right .topbar-user #txtNamaUser { display: inline !important; }
+            .store-info h3 {
+                max-width: min(52vw, 220px);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .network-status { margin-right: 0; padding: 6px 9px; }
+            #tabelBarang .barang-desktop-only { display:none; }
+            #tabelBarang { width:100%; table-layout:fixed; }
+            #tabelBarang th:nth-child(2), #tabelBarang td:nth-child(2) { width:65%; }
+            #tabelBarang th:nth-child(6), #tabelBarang td:nth-child(6) { width:35%; }
+            .barang-detail-grid { grid-template-columns:1fr; gap:8px; }
+            .content-area { min-width: 0; }
+            .modal { padding: 12px; }
+            #modalBarang .modal-content {
+                width: 100%;
+                max-width: 480px;
+                max-height: calc(100dvh - 24px);
+                padding: 18px;
+            }
+            #modalBarang .form-group,
+            #modalBarang > .modal-content > div[style*="display: flex"] > .form-group {
+                min-width: 0;
+            }
+            #modalBarang .form-group input,
+            #modalBarang .form-group select {
+                min-width: 0;
+            }
+            #wrapperKonversiPcs > div {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            #wrapperKonversiPcs input {
+                width: 100%;
+                min-width: 0;
+                box-sizing: border-box;
+            }
+            #modalBarang > .modal-content > div[style*="display: flex"] {
+                min-width: 0;
+            }
+        }
+
+        @media (max-width: 380px) {
+            #wrapperKonversiPcs > div { grid-template-columns: minmax(0, 1fr) !important; }
+            #modalBarang > .modal-content > div[style*="display: flex"]:has(> .form-group) {
+                flex-direction: column;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="gloss.css">
+</head>
+<body>
+
+<!-- TOPBAR HEADER -->
+<div class="topbar">
+    <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+        <a href="dashboard.html" class="store-brand">
+            <div class="store-logo" id="logoTopbar">🏪</div>
+            <div class="store-info">
+                <h3 id="txtNamaTokoTop">Memuat...</h3>
+                <p>Admin</p>
+            </div>
+        </a>
+    </div>
+    <div class="topbar-right">
+        <div class="network-status online" id="networkStatus">
+            <span class="dot"></span>
+            <span class="status-text" id="networkText">Online</span>
+        </div>
+        <button class="btn-theme" id="btnThemeToggle" onclick="toggleTheme()" title="Ubah Tema">🌙</button>
+        <span class="topbar-user"><span id="txtNamaUser" style="font-weight: bold;">User</span></span>
+        <button class="btn-logout" onclick="prosesLogout()">Keluar</button>
+    </div>
+</div>
+
+<div class="main-container">
+    <div class="sidebar collapsed" id="sidebar">
+        <div class="nav-menu">
+            <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+             <a href="agen.html" class="nav-item">👥 Master Agen & Supplier</a>
+             <a href="barang.html" class="nav-item active">📦 Master Barang</a>
+             <a href="harga_agen.html" class="nav-item">🏷️ Setting Harga Khusus</a>
+             <a href="stok_masuk.html" class="nav-item">📥 Stok Masuk</a>
+            <a href="stok_keluar.html" class="nav-item">📤 Stok Keluar Bahan</a>
+             <a href="pos_kasir.html" class="nav-item">🛒 POS Kasir</a>
+             <a href="laporan.html" class="nav-item">📈 Pusat Laporan</a>
+             <a href="buku_kas.html" class="nav-item">📖 Buku Kas</a>
+             <a href="payroll.html" class="nav-item">💵 Payroll & Produksi</a>
+              <a href="kontrol_bon_supplier.html" class="nav-item">📉 Kontrol Bon Supplier</a>
+             <a href="pengaturan.html" class="nav-item">⚙️ Pengaturan Toko</a>
+        </div>
+    </div>
+
+    <!-- AREA KONTEN UTAMA -->
+    <div class="content-area">
+        <div id="loader"><h2 style="margin:0;">⏳ Menyiapkan Data Barang...</h2></div>
+        
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h3 style="margin:0; font-size: 16px;">Daftar Inventaris Barang</h3>
+                    <a href="dashboard.html" class="link-kembali" style="margin-top: 5px;">← Kembali ke Dashboard</a>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <div class="filter-container">
+                        <select id="filterKategori" onchange="muatBarang()">
+                            <option value="">-- Semua Kategori --</option>
+                            <option value="Barang Jadi">Barang Jadi Siap Jual</option>
+                            <option value="Bahan Baku">Bahan Baku</option>
+                        </select>
+                        <select id="filterSupplier" onchange="muatBarang()">
+                            <option value="">-- Semua Supplier --</option>
+                        </select>
+                    </div>
+                    <button class="btn-action" style="background:var(--p-color); color:white;" onclick="bukaModal()">+ Tambah Barang</button>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="tabelBarang">
+                    <thead>
+                        <tr>
+                            <th class="barang-desktop-only">Kode</th>
+                            <th>Nama Barang</th>
+                            <th class="barang-desktop-only">Kategori</th>
+                            <th class="barang-desktop-only">Supplier Asal</th>
+                            <th class="barang-desktop-only">Harga Beli Dasar</th>
+                            <th>Stok Fisik</th>
+                            <th class="barang-desktop-only">Stok Min</th>
+                            <th class="barang-desktop-only" style="text-align: center;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="isiTabelBarang">
+                        <tr><td colspan="8" style="text-align:center;">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pilihan Aksi -->
+<div id="modalAksi" class="modal">
+    <div class="modal-content" style="max-width: 320px; text-align: center;">
+        <h3 style="margin-top: 0; margin-bottom: 5px; color: var(--p-color);">Pilihan Aksi</h3>
+        <p id="txtNamaBarangAksi" style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px; font-weight: bold;"></p>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            <button class="btn-action" style="background:var(--blue); color:white; padding: 12px;" onclick="pilihAksiEdit()">✏️ Edit Data</button>
+            <button class="btn-action" style="background:var(--red); color:white; padding: 12px;" onclick="pilihAksiHapus()">🗑️ Hapus Data</button>
+            <button class="btn-action" style="background:var(--bg-main); color:var(--text-main); border: 1px solid var(--border-line); padding: 12px;" onclick="tutupModalAksi()">Batal</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalDetailBarang" class="modal" role="dialog" aria-modal="true" aria-labelledby="detailNamaBarang">
+    <div class="modal-content" style="max-width: 520px;">
+        <div class="modal-header">
+            <h3 id="detailNamaBarang">Detail Barang</h3>
+            <button class="btn-close" type="button" onclick="tutupDetailBarang()" aria-label="Tutup detail">✕</button>
+        </div>
+        <div id="detailBarangGrid" class="barang-detail-grid"></div>
+        <div style="display:flex; gap:10px;">
+            <button class="btn-action" style="background:var(--bg-main); color:var(--text-main); border:1px solid var(--border-line); flex:1;" type="button" onclick="tutupDetailBarang()">Tutup</button>
+            <button class="btn-action" style="background:var(--blue); color:white; flex:1;" type="button" onclick="editDetailBarang()">✏️ Edit</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Input / Edit Barang -->
+<div id="modalBarang" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Input Barang Baru</h3>
+            <button class="btn-close" onclick="tutupModal()">✕</button>
+        </div>
+        <div class="form-group"><label>Kode Barang</label><input type="text" id="inKode" readonly style="background:var(--bg-main); cursor:not-allowed;"></div>
+        <div class="form-group"><label>Nama Barang / Produk *</label><input type="text" id="inNama" placeholder="Contoh: Aromanis B12"></div>
+        <div class="form-group">
+            <label>Kategori Barang *</label>
+            <select id="inKategori" onchange="updateKodeOtomatis()">
+                <option value="Barang Jadi">Barang Jadi Siap Jual</option>
+                <option value="Bahan Baku">Bahan Baku</option>
+            </select>
+        </div>
+        <div class="form-group"><label>Supplier Asal *</label><select id="inSupplier"><option value="">-- Pilih Supplier Asal --</option></select></div>
+        <div class="form-group"><label>Harga Beli Dasar (Modal) *</label><input type="text" id="inHarga" placeholder="0" oninput="formatRibuan(this)"></div>
+
+        <div class="form-group">
+            <label>Jenis Satuan Stok *</label>
+            <select id="inSatuanJenis" onchange="toggleFormSatuan()">
+                <option value="pcs">Unit / Kemasan (Bal, Pack, Pcs)</option>
+                <option value="lembar">Lembaran / Label (Pack, Lembar)</option>
+                <option value="kg">Berat (Kg)</option>
+            </select>
+        </div>
+
+        <div id="wrapperKonversiPcs" style="background: var(--bg-main); padding: 12px; border-radius: 8px; border: 1px solid var(--border-line); margin-bottom: 15px;">
+            <label style="color: var(--p-color); margin-bottom: 8px; font-size: 12px;" id="labelKonversiJudul">⚙️ ATURAN KONVERSI KEMASAN:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                    <label style="font-size: 11px;" id="lblBox1">1 Bal isi (Pack):</label>
+                    <input type="number" id="inIsiPack" value="10">
+                </div>
+                <div>
+                    <label style="font-size: 11px;" id="lblBox2">1 Pack isi (Pcs):</label>
+                    <input type="number" id="inIsiPcs" value="12">
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <div class="form-group" style="flex: 1;"><label id="labelStokMin">Stok Minimum (Bal)</label><input type="number" id="inStokMin" placeholder="0" min="0" step="any"></div>
+            <div class="form-group" style="flex: 1;"><label id="labelStokFisik">Stok Fisik (Bal)</label><input type="number" id="inStok" placeholder="0" min="0" step="any"></div>
+        </div>
+        <small id="hintStokMin" style="color: var(--text-muted); display: block; margin-top: -10px; margin-bottom: 15px; font-size: 11px;">Stok minimum dan stok fisik diisi dalam Bal. Sistem otomatis mengonversinya ke Pcs.</small>
+
+        <div style="display: flex; gap: 10px;">
+            <button class="btn-action" style="background:var(--text-muted); color:white; flex: 1;" onclick="tutupModal()">Tutup</button>
+            <button class="btn-action" style="background:var(--green); color:white; flex: 1;" id="btnSimpan" onclick="simpanBarang()">Simpan Data</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SB_URL = window.APP_CONFIG.url;
+    const SB_KEY = window.APP_CONFIG.key;
+    const _supabase = supabase.createClient(SB_URL, SB_KEY);
+    
+    let editId = null; 
+    let tokoIdGlobal = null;
+    let listSupplierCache = [];
+    let listBarangCache = []; 
+    let selectedAksiId = null; 
+    let selectedDetailBarangId = null;
+
+    /* Theme & Layout Control */
+    function initTheme() { 
+        if (localStorage.getItem('themeMode') === 'dark') { 
+            document.documentElement.setAttribute('data-theme', 'dark'); 
+            document.getElementById('btnThemeToggle').innerText = '☀️'; 
+        } 
+    }
+    function toggleTheme() { 
+        let t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; 
+        document.documentElement.setAttribute('data-theme', t); 
+        localStorage.setItem('themeMode', t); 
+        document.getElementById('btnThemeToggle').innerText = t === 'dark' ? '☀️' : '🌙'; 
+    }
+    initTheme(); 
+
+    function toggleSidebar() { 
+        document.getElementById('sidebar').classList.toggle('collapsed'); 
+    }
+
+    function updateNetworkStatus() {
+        const statusContainer = document.getElementById('networkStatus');
+        const statusText = document.getElementById('networkText');
+        if (navigator.onLine) {
+            statusContainer.classList.remove('offline');
+            statusContainer.classList.add('online');
+            statusText.innerText = 'Online';
+        } else {
+            statusContainer.classList.remove('online');
+            statusContainer.classList.add('offline');
+            statusText.innerText = 'Offline';
+        }
+    }
+    window.addEventListener('load', updateNetworkStatus);
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+
+    /* Filter Sidebar Permission */
+    async function muatHakAksesFitur(tokoId) {
+        try {
+            const { data: perms } = await _supabase.from('store_page_permissions').select('page_id, is_active').eq('store_id', tokoId);
+            const activeMap = {};
+            if (perms) perms.forEach(p => { activeMap[p.page_id] = p.is_active; });
+
+            const features = [
+				{ pageId: 'dashboard', sidebarId: 'menu-dashboard' },
+                { pageId: 'stok keluar', sidebarId: 'menu-stok-keluar' },
+                { pageId: 'stok_keluar', sidebarId: 'menu-stok-keluar' },
+                { pageId: 'buku_kas', sidebarId: 'menu-buku-kas' },
+                { pageId: 'buku kas', sidebarId: 'menu-buku-kas' },
+                { pageId: 'payroll', sidebarId: 'menu-payroll' }
+            ];
+
+            features.forEach(f => {
+                const isActive = activeMap[f.pageId];
+                if (isActive !== undefined) {
+                    const elSidebar = document.getElementById(f.sidebarId);
+                    if (elSidebar) elSidebar.style.display = isActive ? '' : 'none';
+                }
+            });
+        } catch (e) {
+            console.error("Gagal menyinkronkan izin menu:", e);
+        }
+    }
+
+    function formatRibuan(input) {
+        let val = input.value.replace(/[^0-9]/g, '');
+        input.value = val ? parseInt(val).toLocaleString('id-ID') : '';
+    }
+    function parseRupiah(str) { return str ? parseInt(str.toString().replace(/\./g, '')) || 0 : 0; }
+
+    function toggleFormSatuan() {
+        const jenis = document.getElementById('inSatuanJenis').value;
+        const boxKonversi = document.getElementById('wrapperKonversiPcs');
+        const lblBox1 = document.getElementById('lblBox1');
+        const lblBox2 = document.getElementById('lblBox2');
+        const labelStok = document.getElementById('labelStokFisik');
+        const labelStokMin = document.getElementById('labelStokMin');
+        const hintStokMin = document.getElementById('hintStokMin');
+        const containerPack = lblBox1.parentElement;
+        
+        if (jenis === 'kg') {
+            boxKonversi.style.display = 'none';
+            labelStok.innerText = 'Stok Fisik (Kg)';
+            labelStokMin.innerText = 'Stok Minimum (Kg)';
+            hintStokMin.innerText = 'Stok minimum dan stok fisik diisi dalam Kg.';
+        } else if (jenis === 'lembar') {
+            boxKonversi.style.display = 'block';
+            containerPack.style.display = 'none'; 
+            lblBox2.innerText = '1 Pack isi (Lembar):';
+            labelStok.innerText = 'Stok Fisik (Pack)';
+            labelStokMin.innerText = 'Stok Minimum (Pack)';
+            hintStokMin.innerText = 'Stok minimum dan stok fisik diisi dalam Pack. Sistem otomatis mengonversinya ke Lembar.';
+        } else {
+            boxKonversi.style.display = 'block';
+            containerPack.style.display = 'block';
+            lblBox1.innerText = '1 Bal = (Pack):';
+            lblBox2.innerText = '1 Pack = (Pcs):';
+            labelStok.innerText = 'Stok Fisik (Bal)';
+            labelStokMin.innerText = 'Stok Minimum (Bal)';
+            hintStokMin.innerText = 'Stok minimum dan stok fisik diisi dalam Bal. Sistem otomatis mengonversinya ke Pcs.';
+        }
+    }
+
+    function konversiStokMinimumKeDasar(nilaiKemasan, jenis, isiPack, isiPcs) {
+        const nilai = Number(nilaiKemasan) || 0;
+        if (jenis === 'kg') return nilai;
+        if (jenis === 'lembar') return nilai * (Number(isiPcs) || 1);
+        return nilai * (Number(isiPack) || 1) * (Number(isiPcs) || 1);
+    }
+
+    function konversiStokMinimumDariDasar(nilaiDasar, jenis, isiPack, isiPcs) {
+        const nilai = Number(nilaiDasar) || 0;
+        if (jenis === 'kg') return nilai;
+        if (jenis === 'lembar') return nilai / (Number(isiPcs) || 1);
+        return nilai / ((Number(isiPack) || 1) * (Number(isiPcs) || 1));
+    }
+
+    function formatStokFisikRingkas(nilaiAngka, barang) {
+        const total = Number(nilaiAngka) || 0;
+        const jenis = barang.satuan_jenis || 'pcs';
+        if (jenis === 'kg') return `${total.toLocaleString('id-ID')} Kg`;
+        if (jenis === 'lembar') {
+            const perPack = Number(barang.isi_pcs) || 1;
+            return `${(total / perPack).toLocaleString('id-ID', { maximumFractionDigits: 3 })} Pack`;
+        }
+        const perBal = (Number(barang.isi_pack) || 1) * (Number(barang.isi_pcs) || 1);
+        return `${(total / perBal).toLocaleString('id-ID', { maximumFractionDigits: 3 })} Bal`;
+    }
+
+    function formatRincianStok(nilaiAngka, barang) {
+        let total = Number(nilaiAngka) || 0;
+        let jenis = barang.satuan_jenis || 'pcs';
+
+        if (jenis === 'kg') {
+            return `<div style="font-weight: bold; font-size: 14px; color: var(--p-color);">${total} Kg</div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 1px;">Satuan Berat</div>`;
+        }
+
+        if (jenis === 'lembar') {
+            let isiPack = Number(barang.isi_pcs) || 1;
+            if (isiPack <= 0) isiPack = 1;
+            let pack = Math.floor(total / isiPack);
+            let lembar = total % isiPack;
+
+            let teksRincian = [];
+            if (pack > 0) teksRincian.push(`${pack} Pk`);
+            if (lembar > 0 || teksRincian.length === 0) teksRincian.push(`${lembar} Lmb`);
+
+            return `<div style="font-weight: bold; font-size: 14px; color: var(--p-color);">${total.toLocaleString('id-ID')} Lmb</div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 1px;">(${teksRincian.join(' ')})</div>`;
+        }
+
+        let isiPack = Number(barang.isi_pack) || 1;
+        let isiPcs = Number(barang.isi_pcs) || 1;
+        let jmlPackPerBal = isiPack * isiPcs;
+        if (jmlPackPerBal <= 0) jmlPackPerBal = 1;
+
+        let bal = Math.floor(total / jmlPackPerBal);
+        let sisaSetelahBal = total % jmlPackPerBal;
+        let pack = Math.floor(sisaSetelahBal / isiPcs);
+        let pcs = sisaSetelahBal % isiPcs;
+
+        let teksRincian = [];
+        if (bal > 0) teksRincian.push(`<span style="font-size: 12px; font-weight:bold; color: var(--p-color);">${bal} Bal</span>`);
+        if (pack > 0) teksRincian.push(`<span style="font-size: 12px;">${pack} Pk</span>`);
+        if (pcs > 0 || teksRincian.length === 0) teksRincian.push(`<span style="font-size: 12px;">${pcs} Pcs</span>`);
+
+        return `<div style="font-size: 11px; color: var(--p-color); font-weight: normal;">${total.toLocaleString('id-ID')} Pcs</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 1px; font-weight: bold;">(${teksRincian.join(' ')})</div>`;
+    }
+
+    async function generateKodeBarang(kategori) {
+        let prefix = kategori === 'Bahan Baku' ? 'BB' : 'BJ';
+        const { data } = await _supabase.from('barang').select('kode_barang').eq('toko_id', tokoIdGlobal);
+        if (!data || data.length === 0) return `${prefix}-0001`;
+        
+        let maxNum = 0;
+        data.forEach(item => {
+            if (item.kode_barang && item.kode_barang.startsWith(`${prefix}-`)) {
+                let num = parseInt(item.kode_barang.replace(`${prefix}-`, "")) || 0;
+                if (num > maxNum) maxNum = num;
+            }
+        });
+        return `${prefix}-${String(maxNum + 1).padStart(4, '0')}`;
+    }
+
+    async function updateKodeOtomatis() {
+        if (!editId) {
+            const kat = document.getElementById('inKategori').value;
+            const kodeBaru = await generateKodeBarang(kat);
+            document.getElementById('inKode').value = kodeBaru;
+        }
+    }
+
+    async function bukaModal() { 
+        editId = null; 
+        document.getElementById('modalTitle').innerText = 'Input Barang Baru'; 
+        document.getElementById('inKategori').value = 'Barang Jadi';
+        document.getElementById('inKode').value = await generateKodeBarang('Barang Jadi'); 
+        document.getElementById('inNama').value = ''; 
+        document.getElementById('inSupplier').value = '';
+        document.getElementById('inHarga').value = ''; 
+        document.getElementById('inSatuanJenis').value = 'pcs';
+        document.getElementById('inIsiPack').value = '10';
+        document.getElementById('inIsiPcs').value = '12';
+        document.getElementById('inStokMin').value = ''; 
+        document.getElementById('inStok').value = ''; 
+        toggleFormSatuan();
+        document.getElementById('modalBarang').style.display = 'flex'; 
+    }
+    function tutupModal() { document.getElementById('modalBarang').style.display = 'none'; muatBarang(); }
+
+    function bukaModalAksi(id) {
+        selectedAksiId = id;
+        const brg = listBarangCache.find(b => b.id === id);
+        document.getElementById('txtNamaBarangAksi').innerText = brg ? brg.nama_barang : 'Data Barang';
+        document.getElementById('modalAksi').style.display = 'flex';
+    }
+    function tutupModalAksi() {
+        selectedAksiId = null;
+        document.getElementById('modalAksi').style.display = 'none';
+    }
+    function bukaDetailBarang(id) {
+        const barang = listBarangCache.find(item => String(item.id) === String(id));
+        if (!barang) return;
+        selectedDetailBarangId = barang.id;
+        document.getElementById('detailNamaBarang').textContent = barang.nama_barang || 'Barang';
+        const jenis = barang.satuan_jenis || 'pcs';
+        let konversi = 'Satuan berat (Kg)';
+        if (jenis === 'lembar') konversi = `1 Pack = ${Number(barang.isi_pcs) || 1} Lembar`;
+        if (jenis === 'pcs') konversi = `1 Bal = ${Number(barang.isi_pack) || 1} Pack; 1 Pack = ${Number(barang.isi_pcs) || 1} Pcs`;
+        const fields = [
+            ['Kode barang', barang.kode_barang || '-'],
+            ['Kategori', barang.kategori || 'Barang Jadi'],
+            ['Supplier asal', barang.supplier || 'Umum'],
+            ['Harga beli dasar', `Rp ${Number(barang.harga_beli_dasar || 0).toLocaleString('id-ID')}`],
+            ['Stok fisik', formatStokFisikRingkas(barang.stok_sekarang, barang)],
+            ['Stok minimum', formatStokFisikRingkas(barang.stok_minimum, barang)],
+            ['Jenis satuan', jenis],
+            ['Konversi satuan', konversi]
+        ];
+        const container = document.getElementById('detailBarangGrid');
+        container.replaceChildren();
+        fields.forEach(([label, value]) => {
+            const item = document.createElement('div');
+            item.className = 'barang-detail-item';
+            const labelElement = document.createElement('span');
+            labelElement.textContent = label;
+            const valueElement = document.createElement('strong');
+            valueElement.textContent = value;
+            item.append(labelElement, valueElement);
+            container.appendChild(item);
+        });
+        document.getElementById('modalDetailBarang').style.display = 'flex';
+    }
+    function tutupDetailBarang() {
+        selectedDetailBarangId = null;
+        document.getElementById('modalDetailBarang').style.display = 'none';
+    }
+    async function editDetailBarang() {
+        const id = selectedDetailBarangId;
+        tutupDetailBarang();
+        if (id) await editBarang(id);
+    }
+    function pilihAksiEdit() {
+        if (selectedAksiId) editBarang(selectedAksiId);
+        tutupModalAksi();
+    }
+    function pilihAksiHapus() {
+        if (selectedAksiId) hapusBarang(selectedAksiId);
+        tutupModalAksi();
+    }
+
+    async function verifikasiSesi() {
+        try {
+            const { data: sessionData } = await _supabase.auth.getSession();
+            if (!sessionData.session) return window.location.replace("index.html");
+            const { data: profile } = await _supabase.from('profiles').select('toko_id, nama_lengkap').eq('id', sessionData.session.user.id).single();
+            tokoIdGlobal = profile.toko_id;
+
+            await muatHakAksesFitur(tokoIdGlobal);
+
+            const { data: toko } = await _supabase.from('toko').select('*').eq('id', tokoIdGlobal).single();
+            
+            document.getElementById('txtNamaTokoTop').innerText = toko.nama_toko;
+            if(toko.warna_tema) document.documentElement.style.setProperty('--p-color', toko.warna_tema);
+            if(toko.logo_url) document.getElementById('logoTopbar').innerHTML = `<img src="${toko.logo_url}" style="width:100%;height:100%;object-fit:contain;">`;
+            document.getElementById('txtNamaUser').innerText = profile.nama_lengkap.split(' ')[0];
+            
+            await muatSupplierDropdown();
+            await muatBarang();
+            document.getElementById('loader').style.display = 'none';
+        } catch (e) {
+            alert("Sesi bermasalah: " + e.message);
+            prosesLogout();
+        }
+    }
+
+    async function muatSupplierDropdown() {
+        const { data: agenList } = await _supabase.from('agen').select('nama_agen, tipe_agen').eq('toko_id', tokoIdGlobal);
+        
+        listSupplierCache = [];
+        (agenList || []).forEach(a => {
+            let rawTipe = (a.tipe_agen || '').toLowerCase();
+            if (rawTipe.includes('supp') || rawTipe.includes('supl') || rawTipe.includes('pemasok')) {
+                listSupplierCache.push(a.nama_agen);
+            }
+        });
+
+        if (listSupplierCache.length === 0 && agenList) {
+            agenList.forEach(a => listSupplierCache.push(a.nama_agen));
+        }
+
+        let dropdownHtml = '<option value="">-- Pilih Supplier Asal --</option>';
+        listSupplierCache.forEach(sup => {
+            dropdownHtml += `<option value="${sup}">${sup}</option>`;
+        });
+        document.getElementById('inSupplier').innerHTML = dropdownHtml;
+
+        let filterHtml = '<option value="">-- Semua Supplier --</option>';
+        listSupplierCache.forEach(sup => {
+            filterHtml += `<option value="${sup}">${sup}</option>`;
+        });
+        document.getElementById('filterSupplier').innerHTML = filterHtml;
+    }
+
+    async function muatBarang() {
+        const filterSup = document.getElementById('filterSupplier').value;
+        const filterKat = document.getElementById('filterKategori').value;
+        let query = _supabase.from('barang').select('*').eq('toko_id', tokoIdGlobal);
+        
+        if (filterSup) query = query.eq('supplier', filterSup);
+        if (filterKat) query = query.eq('kategori', filterKat);
+
+        const { data } = await query.order('created_at', { ascending: false });
+        listBarangCache = data || []; 
+
+        const tbody = document.getElementById('isiTabelBarang');
+        if(!data || data.length === 0) { 
+            const colspan = window.matchMedia('(max-width: 600px)').matches ? 2 : 8;
+            tbody.innerHTML = `<tr><td colspan="${colspan}" style="text-align:center; color:var(--text-muted);">Belum ada data barang.</td></tr>`; 
+            return; 
+        }
+        
+        tbody.innerHTML = data.map(b => {
+            let classStok = (Number(b.stok_sekarang || 0) <= Number(b.stok_minimum || 0)) ? 'badge-kritis' : 'badge-stok';
+            let kategoriVal = b.kategori || 'Barang Jadi';
+            let rincianStokFisik = formatStokFisikRingkas(b.stok_sekarang, b);
+            let rincianStokMin = formatRincianStok(b.stok_minimum, b);
+
+            return `<tr>
+                <td class="barang-desktop-only" style="font-family:monospace; color:var(--text-muted);">${b.kode_barang || '-'}</td>
+                <td><button class="barang-name-button" type="button" onclick="bukaDetailBarang('${b.id}')">${b.nama_barang || 'Barang tanpa nama'}</button></td>
+                <td class="barang-desktop-only"><span class="badge-kategori">${kategoriVal}</span></td>
+                <td class="barang-desktop-only"><span style="background:var(--bg-main); padding:3px 8px; border-radius:4px; font-weight:bold; font-size:12px; border:1px solid var(--border-line);">${b.supplier || 'Umum'}</span></td>
+                <td class="barang-desktop-only">Rp ${Number(b.harga_beli_dasar || 0).toLocaleString('id-ID')}</td>
+                <td><div class="${classStok}">${rincianStokFisik}</div></td>
+                <td class="barang-desktop-only"><div class="badge-stok">${rincianStokMin}</div></td>
+                <td class="barang-desktop-only" style="text-align: center;">
+                    <button class="btn-icon" onclick="bukaModalAksi('${b.id}')" title="Opsi Aksi">✏️</button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    async function editBarang(id) {
+        const { data } = await _supabase.from('barang').select('*').eq('id', id).single();
+        editId = data.id; 
+        document.getElementById('modalTitle').innerText = 'Edit Data Barang'; 
+        document.getElementById('inKode').value = data.kode_barang || ''; 
+        document.getElementById('inNama').value = data.nama_barang; 
+        document.getElementById('inKategori').value = data.kategori || 'Barang Jadi';
+        document.getElementById('inSupplier').value = data.supplier || '';
+        document.getElementById('inHarga').value = data.harga_beli_dasar ? parseInt(data.harga_beli_dasar).toLocaleString('id-ID') : ''; 
+        document.getElementById('inSatuanJenis').value = data.satuan_jenis || 'pcs';
+        document.getElementById('inIsiPack').value = data.isi_pack || 10;
+        document.getElementById('inIsiPcs').value = data.isi_pcs || 12;
+        document.getElementById('inStokMin').value = konversiStokMinimumDariDasar(data.stok_minimum, data.satuan_jenis || 'pcs', data.isi_pack, data.isi_pcs);
+        document.getElementById('inStok').value = konversiStokMinimumDariDasar(data.stok_sekarang, data.satuan_jenis || 'pcs', data.isi_pack, data.isi_pcs);
+        toggleFormSatuan();
+        document.getElementById('modalBarang').style.display = 'flex';
+    }
+
+    async function simpanBarang() {
+        const btn = document.getElementById('btnSimpan'); 
+        const nama = document.getElementById('inNama').value.trim();
+        const supName = document.getElementById('inSupplier').value;
+        const kategoriVal = document.getElementById('inKategori').value;
+        if (!nama || !supName) return alert("Nama barang dan Supplier asal wajib diisi!");
+        
+        btn.disabled = true; btn.innerText = "Menyimpan...";
+        try {
+            const customId = "BRG-" + Date.now() + "-" + Math.floor(1000 + Math.random() * 9000);
+            const satuanJenisVal = document.getElementById('inSatuanJenis').value;
+
+            const payload = { 
+                id: customId,
+                toko_id: tokoIdGlobal, 
+                kode_barang: document.getElementById('inKode').value.trim(), 
+                nama_barang: nama, 
+                kategori: kategoriVal,
+                supplier: supName,
+                harga_beli_dasar: parseRupiah(document.getElementById('inHarga').value), 
+                satuan_jenis: satuanJenisVal,
+                isi_pack: satuanJenisVal === 'lembar' ? 1 : (parseInt(document.getElementById('inIsiPack').value) || 1),
+                isi_pcs: parseInt(document.getElementById('inIsiPcs').value) || 1,
+                stok_minimum: konversiStokMinimumKeDasar(document.getElementById('inStokMin').value, satuanJenisVal, document.getElementById('inIsiPack').value, document.getElementById('inIsiPcs').value), 
+                stok_sekarang: konversiStokMinimumKeDasar(document.getElementById('inStok').value, satuanJenisVal, document.getElementById('inIsiPack').value, document.getElementById('inIsiPcs').value)
+            };
+
+            let res;
+            if (editId) {
+                delete payload.id;
+                res = await _supabase.from('barang').update(payload).eq('id', editId);
+            } else {
+                res = await _supabase.from('barang').insert([payload]);
+            }
+
+            if (res.error) throw res.error;
+
+            editId = null;
+            document.getElementById('modalTitle').innerText = 'Input Barang Baru';
+            document.getElementById('inKategori').value = 'Barang Jadi';
+            document.getElementById('inKode').value = await generateKodeBarang('Barang Jadi');
+            document.getElementById('inNama').value = ''; 
+            document.getElementById('inHarga').value = ''; 
+            document.getElementById('inSatuanJenis').value = 'pcs';
+            document.getElementById('inIsiPack').value = '10';
+            document.getElementById('inIsiPcs').value = '12';
+            document.getElementById('inStokMin').value = ''; 
+            document.getElementById('inStok').value = ''; 
+            toggleFormSatuan();
+
+            muatBarang();
+            alert("Berhasil disimpan!");
+        } catch (e) { 
+            alert("Gagal menyimpan: " + e.message); 
+        } finally { 
+            btn.disabled = false; 
+            btn.innerText = "Simpan Data"; 
+        }
+    }
+
+    async function hapusBarang(id) { 
+        if(confirm("Yakin ingin menghapus barang ini secara permanen?")) { 
+            await _supabase.from('barang').delete().eq('id', id); 
+            muatBarang(); 
+        } 
+    }
+
+    async function prosesLogout() { 
+        await _supabase.auth.signOut(); 
+        window.location.replace("index.html"); 
+    }
+
+    verifikasiSesi();
+</script>
+<script src="app-nav.js"></script>
+</body>
+</html>

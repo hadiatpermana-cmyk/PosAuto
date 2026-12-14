@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SBR Putra Food - Stok Masuk Mobile</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="SBR Stok Masuk">
+    <meta name="apple-mobile-web-app-title" content="SBR Stok">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --p-color: #0f172a; --s-color: #10b981; --bg: #f8fafc; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; padding: 12px; background: var(--bg); color: #1e293b; font-size: 16px; }
+        .container { background: white; padding: 16px; border-radius: 20px; max-width: 600px; margin: auto; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+        header h2 { margin: 0; color: #0f172a; font-size: 20px; text-transform: uppercase; font-weight: 800; letter-spacing: -0.5px; }
+        .btn-logout { background: #fee2e2; color: #ef4444; border: none; padding: 6px 12px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 12px; transition: background 0.2s; }
+        .btn-logout:hover { background: #fecaca; }
+        
+        .link-dashboard { display: inline-flex; align-items: center; gap: 6px; color: #3b82f6; text-decoration: none; font-weight: 700; font-size: 14px; margin-bottom: 15px; }
+        .link-dashboard:hover { text-decoration: underline; }
+
+        .bt-panel { margin-bottom: 15px; text-align: center; background: #f8fafc; padding: 14px; border-radius: 14px; border: 1px solid #e2e8f0; }
+        #btnConnect { width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 14px; box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2); }
+        #ukuranKertas { width: 100%; margin-top: 10px; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 15px; font-weight: 700; color: #334155; background: white; outline: none; }
+        #statusBT { font-size: 12px; font-weight: 700; margin-top: 8px; display: block; color: #ef4444; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .info-grid select, .info-grid input { width: 100%; padding: 11px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 15px; box-sizing: border-box; outline: none; font-weight: 600; color: #1e293b; background: #fff; }
+        .info-grid select:focus, .info-grid input:focus { border-color: #3b82f6; }
+        
+        .section-label { font-size: 14px; font-weight: 800; padding: 10px 14px; background: #1e293b; color: white; border-radius: 8px; margin: 15px 0 8px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; letter-spacing: 0.5px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 5px; }
+        th { font-size: 13px; text-align: left; padding: 8px 8px; background: #f1f5f9; border-bottom: 2px solid #e2e8f0; font-weight: 800; color: #475569; }
+        td { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; font-size: 15px; font-weight: 600; }
+        .btn-action { background: #64748b; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 700; }
+        
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); }
+        .modal-content { background: white; margin: 10% auto; padding: 20px; border-radius: 16px; width: 85%; max-width: 400px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); max-height: 85vh; overflow-y: auto; border: 1px solid #e2e8f0; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 14px; color: #475569; }
+        .form-group select, .form-group input { width: 100%; padding: 11px; border: 1.5px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 16px; font-weight: 600; }
+        
+        .sub-display { background: #f8fafc; padding: 10px 14px; font-size: 15px; font-weight: 800; text-align: right; border: 1.5px solid #e2e8f0; border-top: none; display: flex; justify-content: space-between; margin-bottom: 12px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; color: #334155; }
+        
+        .summary-box { background: #0f172a; padding: 16px; border-radius: 14px; margin-top: 15px; color: white; box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.1); }
+        .sum-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 15px; font-weight: 600; color: #cbd5e1; }
+        .grand-total { border-top: 1px dashed #334155; margin-top: 10px; padding-top: 10px; font-weight: 800; color: #a7f3d0; font-size: 20px; }
+        
+        .btn-save { width: 100%; padding: 16px; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; color: white; background: #10b981; margin-top: 16px; font-size: 18px; text-transform: uppercase; box-shadow: 0 4px 14px 0 rgba(16, 185, 129, 0.39); letter-spacing: 0.5px; transition: transform 0.1s; }
+        .btn-save:active { transform: scale(0.98); }
+        .btn-save:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+        
+        .action-group { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+        .btn-clear { padding: 12px; background: #64748b; color: white; border: none; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 14px; text-transform: uppercase; width: 100%; }
+        
+        .struk-visual-container { position: absolute; left: -9999px; top: 0; width: 400px; }
+        .struk-visual { background: #fff; padding: 25px; color: #000; font-family: 'Courier Prime', monospace; font-size: 14px; border: 1px solid #ccc; line-height: 1.4; }
+        .struk-visual .garis { border-top: 1px dashed #000; margin: 8px 0; }
+        .struk-visual .garis-tebal { border-top: 2px dashed #000; margin: 8px 0; }
+        .struk-visual .flex-row { display: flex; justify-content: space-between; }
+    </style>
+    <link rel="stylesheet" href="gloss.css">
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h2 id="txtNamaTokoTop">PENERIMAAN STOK</h2>
+        <button class="btn-logout" onclick="logout()">LOGOUT</button>
+    </header>
+
+    <a href="dashboard_karyawan.html" class="link-dashboard">← Kembali ke Dashboard</a>
+
+    <div class="info-grid">
+        <input type="text" id="noFaktur" readonly placeholder="No. Faktur" style="background:#f1f5f9; color:#64748b;">
+        <input type="date" id="tglFaktur">
+        <select id="pilihSupplier" onchange="filterBarangSupplier(); updateBonSupplierMobile();"><option value="">-- PILIH SUPPLIER --</option></select>
+        <input type="text" id="penerima" readonly style="background:#f1f5f9; color:#64748b;" placeholder="Penerima">
+    </div>
+
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <select id="selectNoPenerimaan" style="flex:1; padding:10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:14px; font-weight:600; background:#fff;">
+            <option value="BARU">-- PENERIMAAN BARU --</option>
+        </select>
+        <button id="btnAmbilPenerimaan" onclick="muatDataPenerimaanTerpilih()" class="btn-action" style="background:#3b82f6; padding:0 12px;">✏️ EDIT</button>
+    </div>
+    <div id="notifEditMode" style="display:none; padding:10px; margin-bottom:12px; border-radius:8px; background:#fff7ed; color:#c2410c; border:1px solid #fdba74; font-size:13px; font-weight:700;">⚠️ MODE EDIT BON LAMA - Data baru akan menggantikan data sebelumnya.</div>
+
+    <div>
+        <!-- DITERIMA -->
+        <div class="section-label">
+            <span>📦 DITERIMA :</span>
+            <button class="btn-action" style="background:#10b981" onclick="openModal('TERIMA')">+ ITEM</button>
+        </div>
+        <table id="tabelTerima">
+            <thead>
+                <tr><th>BARANG</th><th>QTY</th><th>TOTAL</th><th>#</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="sub-display"><span>TOTAL TERIMA:</span><span id="subTerima">Rp 0</span></div>
+
+        <!-- RETUR -->
+        <div class="section-label" style="background: #ea580c;">
+            <span>🔄 RETUR SUPPLIER :</span>
+            <button class="btn-action" style="background:#f59e0b" onclick="openModal('RETUR')">+ ITEM</button>
+        </div>
+        <table id="tabelRetur">
+            <thead>
+                <tr><th>BARANG</th><th>QTY</th><th>TOTAL</th><th>#</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="sub-display"><span>TOTAL RETUR:</span><span id="subRetur">Rp 0</span></div>
+    </div>
+
+    <div class="summary-box">
+        <div class="sum-row"><span>Total Penerimaan:</span><span id="txtTerima">Rp 0</span></div>
+        <div class="sum-row"><span>Total Retur:</span><span id="txtRetur">Rp 0</span></div>
+        <div class="sum-row grand-total"><span>GRAND TOTAL:</span><span id="txtGrand">Rp 0</span></div>
+
+        <div id="notifHutang" style="display: none; background: #fff5f5; color: #c53030; padding: 10px; border-radius: 6px; border: 1px solid #feb2b2; text-align: center; font-weight: bold; margin-top: 10px; font-size: 13px;"></div>
+
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #cbd5e1;">
+            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:14px; margin-bottom:8px;"><span>BON LAMA (Hutang):</span><span>Rp <span id="lblBonLama">0</span></span></div>
+            <div id="boxBonLama" style="display:none; margin-bottom:10px;">
+                <input type="text" id="inputBonLama" style="width:100%; padding:8px; text-align:right; border:1px solid #cbd5e1; border-radius:6px; font-weight:bold;" value="0" oninput="formatRupiah(this); hitungKembalianMobile();" onfocus="clearZero(this)">
+            </div>
+
+            <div style="border-top:1px dashed #cbd5e1; margin-top:8px; padding-top:8px;"></div>
+            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:15px; margin-bottom:8px;"><span>TOTAL TAGIHAN:</span><span>Rp <span id="totalTagihan">0</span></span></div>
+
+            <div style="border-top:1px dashed #cbd5e1; margin-top:8px; padding-top:8px;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:bold; margin-bottom:6px;"><span>Bayar CASH:</span><span>Rp <input type="text" id="inBayarCash" style="width:100px; padding:6px; text-align:right; border:1px solid #cbd5e1; border-radius:4px; background: transparent; color:inherit;" oninput="formatRupiah(this); hitungKembalianMobile()" placeholder="0" onfocus="clearZero(this)"></span></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:bold; margin-bottom:8px;"><span>Bayar TRF:</span><span>Rp <input type="text" id="inBayarTrf" style="width:100px; padding:6px; text-align:right; border:1px solid #cbd5e1; border-radius:4px; background: transparent; color:inherit;" oninput="formatRupiah(this); hitungKembalianMobile()" placeholder="0" onfocus="clearZero(this)"></span></div>
+
+            <div style="background: rgba(240, 80, 80, 0.08); padding: 8px; border-radius: 4px; margin-bottom: 10px; font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 8px;">
+                <input type="checkbox" id="cbBonFull" style="transform: scale(1.2); cursor: pointer;" onchange="togglePembayaranMobile()">
+                <label for="cbBonFull" style="cursor: pointer; margin: 0; color: #dc2626;">BON PENUH (Tanpa Bayar)</label>
+            </div>
+
+            <div style="border-top:1px dashed #cbd5e1; margin-top:8px; padding-top:8px;"></div>
+            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:16px; background: rgba(255,253,245,0.5); padding: 8px; border-radius: 4px;"><span id="labelSisaBon">SISA BON/HUTANG:</span><span>Rp <span id="lblSisaBon">0</span></span></div>
+        </div>
+    </div>
+
+    <div class="bt-panel" style="margin-top: 15px;">
+        <button id="btnConnect" onclick="connectBT()">🔗 HUBUNGKAN PRINTER</button>
+        <select id="ukuranKertas" onchange="simpanUkuranKertas()">
+            <option value="32">Kertas 58mm (Kecil - 32 Karakter)</option>
+            <option value="48" selected>Kertas 80mm (Besar - 48 Karakter)</option>
+        </select>
+        <small id="statusBT">Status: Terputus</small>
+        
+        <div style="margin-top: 12px; padding: 10px; background: #fef2f2; border: 1.5px dashed #fca5a5; border-radius: 8px;">
+            <label style="display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; color: #dc2626; cursor: pointer;">
+                <input type="checkbox" id="cbTanpaPrinter" style="width: 18px; height: 18px; margin-right: 8px; cursor: pointer; accent-color: #dc2626;">
+                TANPA PRINTER (HANYA SIMPAN)
+            </label>
+        </div>
+    </div>
+    
+    <button class="btn-save" id="btnSimpan" onclick="simpanDanUpdateStok()">SIMPAN & UPDATE STOK</button>
+
+    <div class="action-group">
+        <button class="btn-clear" onclick="resetFormForNewFaktur()">➕ FAKTUR BARU</button>
+    </div>
+</div>
+
+<!-- Modal Input Item Barang -->
+<div id="modalInput" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle" style="margin-top:0; color:#0f172a; font-weight:800;">Tambah Barang</h3>
+        <div class="form-group">
+            <label>Barang</label>
+            <select id="modalBarang" onchange="autoFillHargaModal()"></select>
+        </div>
+        <div class="form-group">
+            <label>Satuan</label>
+            <select id="modalSatuan" onchange="autoFillHargaModal()">
+                <option value="Bal">Bal</option>
+                <option value="Pack">Pack</option>
+                <option value="Pcs">Pcs / Lembar / Kg</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Qty (Kemasan)</label>
+            <input type="number" id="modalQty" value="0" onfocus="clearZero(this)">
+        </div>
+        <div class="form-group">
+            <label>Harga Beli Satuan (Rp)</label>
+            <input type="text" id="modalHarga" value="0" oninput="formatRupiah(this)" onfocus="clearZero(this)">
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:20px;">
+            <button onclick="closeModal()" style="padding:12px; border-radius:8px; border:1.5px solid #cbd5e1; background:#fff; font-weight:700; cursor:pointer;">BATAL</button>
+            <button onclick="addItem()" style="background:#10b981; color:white; border:none; border-radius:8px; font-weight:800; cursor:pointer;">TAMBAH</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Preview Digital -->
+<div id="modalPreviewLaporan" class="modal">
+    <div class="modal-content" style="text-align: center;">
+        <h3 style="margin-top:0; color:#10b981; font-weight:800;">✅ Faktur Digital Siap!</h3>
+        <p style="font-size:13px; color:#475569; font-weight:600;">Gambar faktur otomatis terunduh. Silakan klik tombol WA di bawah dan lampirkan gambarnya.</p>
+        <img id="imgPreviewLaporan" style="width:100%; border:1px solid #cbd5e0; border-radius:8px; margin-bottom:15px; box-shadow:0 4px 6px rgba(0,0,0,0.1);" />
+        
+        <div style="display:flex; gap:10px;">
+            <button id="btnKirimWA" style="flex:1; padding:12px; background:#25d366; color:white; border:none; border-radius:10px; font-weight:800; font-size:13px; cursor:pointer;">KIRIM WA</button>
+            <button onclick="tutupModalDanReset()" style="flex:1; padding:12px; background:#3b82f6; color:white; border:none; border-radius:10px; font-weight:800; font-size:13px; cursor:pointer;">NOTA BARU</button>
+        </div>
+    </div>
+</div>
+
+<div class="struk-visual-container">
+    <div id="areaCetakGambar" class="struk-visual"></div>
+</div>
+
+<script>
+    const SB_URL = window.APP_CONFIG.url;
+    const SB_KEY = window.APP_CONFIG.key;
+    const _supabase = supabase.createClient(SB_URL, SB_KEY);
+    
+    let tokoIdGlobal = null, namaKasirGlobal = "", namaTokoGlobal = "TOKO SBR", alamatTokoGlobal = "-";
+    let listBarang = [], listSupplier = [], listHargaAgen = [], listAgenSupplier = [];
+    let itemsTerima = [], itemsRetur = [];
+    let isEditMode = false, originalPenerimaanData = null;
+    let currentMode = 'TERIMA', editIndex = -1;
+    let btCharacteristic = null, connectedDeviceId = null;
+    let supplierTerpilih = null, bonLamaVal = 0, selectedSupplierId = null;
+
+    function isSupplierType(agenData) {
+        const tipe = (agenData?.type_agen || agenData?.tipe_agen || '').toLowerCase();
+        return tipe.includes('supplier');
+    }
+
+    function getNamaAgen(agenData) {
+        return agenData?.nama_agen || agenData?.nama || agenData?.nama_supplier || '';
+    }
+
+    function clearZero(el) { if(el.value === "0" || el.value === 0) el.value = ""; }
+    function formatRupiah(el) { let v = el.value.replace(/[^0-9]/g, ''); el.value = v === "" ? "0" : Number(v).toLocaleString('id-ID'); }
+    function getAngka(idOrValue) {
+        let raw = idOrValue;
+        if (typeof idOrValue === 'string') {
+            const el = document.getElementById(idOrValue);
+            raw = el ? el.value : idOrValue;
+        }
+        const cleaned = String(raw ?? '').replace(/\./g, '').replace(/[^0-9-]/g, '');
+        return cleaned === '' || cleaned === '-' ? 0 : parseFloat(cleaned) || 0;
+    }
+
+    function simpanUkuranKertas() {
+        const val = document.getElementById('ukuranKertas').value;
+        if (connectedDeviceId) localStorage.setItem('printerSize_' + connectedDeviceId, val);
+    }
+
+    async function verifikasiSesi() {
+        try {
+            const { data: sessionData } = await _supabase.auth.getSession();
+            if (sessionData && sessionData.session) {
+                const { data: profile } = await _supabase.from('profiles').select('toko_id, nama_lengkap').eq('id', sessionData.session.user.id).single();
+                tokoIdGlobal = profile?.toko_id;
+                namaKasirGlobal = profile?.nama_lengkap || localStorage.getItem("userNama") || 'Admin';
+                
+                if(tokoIdGlobal) {
+                    const { data: toko } = await _supabase.from('toko').select('*').eq('id', tokoIdGlobal).single();
+                    if(toko) {
+                        namaTokoGlobal = toko.nama_toko || 'TOKO SBR';
+                        alamatTokoGlobal = toko.alamat || '-';
+                    }
+                }
+            } else {
+                namaKasirGlobal = localStorage.getItem("userNama") || 'Admin';
+            }
+
+            document.getElementById('txtNamaTokoTop').innerText = namaTokoGlobal;
+            document.getElementById('penerima').value = namaKasirGlobal;
+
+            await initData();
+        } catch(e) {
+            console.error("Auth session warning:", e);
+            namaKasirGlobal = localStorage.getItem("userNama") || 'Admin';
+            document.getElementById('penerima').value = namaKasirGlobal;
+            await initData();
+        }
+    }
+
+    async function initData() {
+        try {
+            let queryBarang = _supabase.from('barang').select('*').order('nama_barang');
+            if(tokoIdGlobal) queryBarang = queryBarang.eq('toko_id', tokoIdGlobal);
+            const { data: barang } = await queryBarang;
+            listBarang = barang || []; 
+
+            let queryAgen = _supabase.from('agen').select('*');
+            if(tokoIdGlobal) queryAgen = queryAgen.eq('toko_id', tokoIdGlobal);
+            const { data: agen } = await queryAgen;
+            listAgenSupplier = (agen || []).filter(isSupplierType);
+
+            let queryHargaAgen = _supabase.from('harga_agen').select('*');
+            if(tokoIdGlobal) queryHargaAgen = queryHargaAgen.eq('toko_id', tokoIdGlobal);
+            const { data: hargaAgen } = await queryHargaAgen;
+            listHargaAgen = hargaAgen || [];
+
+            listAgenSupplier.sort((a, b) => (getNamaAgen(a) || '').localeCompare(getNamaAgen(b) || ''));
+
+            const selSupplier = document.getElementById('pilihSupplier');
+            selSupplier.innerHTML = '<option value="">-- PILIH SUPPLIER --</option>';
+            listAgenSupplier.forEach(sup => {
+                const nama = getNamaAgen(sup);
+                if (nama) selSupplier.options.add(new Option(nama, String(sup.id)));
+            });
+
+            await muatDropdownPenerimaan();
+            resetForm();
+        } catch(e) { 
+            alert("🚨 KONEKSI DATABASE ERROR:\n" + e.message); 
+        }
+    }
+
+    function generateNoFaktur() {
+        const uniqueId = Date.now().toString().slice(-6);
+        return `PB-${uniqueId}`;
+    }
+
+    function resetForm() {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        
+        document.getElementById('tglFaktur').value = `${year}-${month}-${day}`;
+        document.getElementById('noFaktur').value = generateNoFaktur();
+        document.getElementById('pilihSupplier').value = "";
+        document.getElementById('selectNoPenerimaan').value = "BARU";
+        selectedSupplierId = null;
+        document.getElementById('cbTanpaPrinter').checked = false;
+        document.getElementById('inBayarCash').value = '0';
+        document.getElementById('inBayarTrf').value = '0';
+        document.getElementById('inputBonLama').value = '0';
+        document.getElementById('cbBonFull').checked = false;
+        document.getElementById('lblBonLama').innerText = '0';
+        document.getElementById('notifHutang').style.display = 'none';
+        document.getElementById('boxBonLama').style.display = 'none';
+        supplierTerpilih = null;
+        bonLamaVal = 0;
+        isEditMode = false;
+        originalPenerimaanData = null;
+        document.getElementById('notifEditMode').style.display = 'none';
+        
+        itemsTerima = []; 
+        itemsRetur = []; 
+        render(); 
+        hitungTotal();
+        togglePembayaranMobile();
+    }
+
+    function resetFormForNewFaktur() {
+        resetForm();
+        const btn = document.getElementById('btnSimpan');
+        btn.disabled = false;
+        btn.innerText = "SIMPAN & UPDATE STOK";
+    }
+
+    async function muatDropdownPenerimaan() {
+        const select = document.getElementById('selectNoPenerimaan');
+        select.innerHTML = '<option value="BARU">-- PENERIMAAN BARU --</option>';
+        let query = _supabase.from('pembelian_header').select('no_pb, supplier, created_at').order('created_at', { ascending: false }).limit(35);
+        if (tokoIdGlobal) query = query.eq('toko_id', tokoIdGlobal);
+        const { data, error } = await query;
+        if (error) {
+            console.error('Gagal memuat daftar penerimaan:', error);
+            return;
+        }
+        (data || []).forEach(header => {
+            const option = document.createElement('option');
+            option.value = header.no_pb;
+            const tanggal = header.created_at ? new Date(header.created_at).toLocaleDateString('id-ID') : '';
+            option.textContent = `✏️ ${header.no_pb} - ${header.supplier || '-'}${tanggal ? ` (${tanggal})` : ''}`;
+            select.appendChild(option);
+        });
+    }
+
+    async function muatDataPenerimaanTerpilih() {
+        const selectedNo = document.getElementById('selectNoPenerimaan').value;
+        if (!selectedNo || selectedNo === 'BARU') {
+            resetFormForNewFaktur();
+            return;
+        }
+
+        const button = document.getElementById('btnAmbilPenerimaan');
+        button.disabled = true;
+        button.innerText = '...';
+        try {
+            const { data: header, error: headerError } = await _supabase.from('pembelian_header').select('*').eq('toko_id', tokoIdGlobal).eq('no_pb', selectedNo).single();
+            if (headerError || !header) throw new Error('Data penerimaan tidak ditemukan!');
+            const { data: details, error: detailError } = await _supabase.from('pembelian_detail').select('*').eq('toko_id', tokoIdGlobal).eq('no_pb', selectedNo);
+            if (detailError) throw new Error('Gagal mengambil detail: ' + detailError.message);
+
+            isEditMode = true;
+            originalPenerimaanData = { header, details: details || [] };
+            document.getElementById('noFaktur').value = selectedNo;
+            if (header.created_at) document.getElementById('tglFaktur').value = new Date(header.created_at).toISOString().slice(0, 10);
+            const supplierId = header.agen_id || listAgenSupplier.find(s => getNamaAgen(s) === header.supplier)?.id;
+            document.getElementById('pilihSupplier').value = supplierId ? String(supplierId) : '';
+            filterBarangSupplier();
+            itemsTerima = [];
+            itemsRetur = [];
+            (details || []).forEach(detail => {
+                const master = listBarang.find(item => String(item.id) === String(detail.barang_id));
+                const qtyBase = Number(detail.qty) || 0;
+                const satuan = detail.satuan || 'Bal';
+                const item = {
+                    id_barang: detail.barang_id,
+                    barang: master?.nama_barang || detail.nama_barang || detail.barang_id,
+                    qty: qtyDariSatuanTerkecil(master, qtyBase, satuan),
+                    qty_base: qtyBase,
+                    satuan,
+                    harga: Number(detail.harga_satuan) || 0,
+                    total: Number(detail.subtotal) || 0
+                };
+                ((detail.status || detail.tipe) === 'RETUR' ? itemsRetur : itemsTerima).push(item);
+            });
+            document.getElementById('inBayarCash').value = Number(header.bayar_cash || 0).toLocaleString('id-ID');
+            document.getElementById('inBayarTrf').value = Number(header.bayar_transfer || 0).toLocaleString('id-ID');
+            document.getElementById('cbBonFull').checked = Number(header.bayar_cash || 0) === 0 && Number(header.bayar_transfer || 0) === 0;
+            document.getElementById('notifEditMode').style.display = 'block';
+            await updateBonSupplierMobile();
+            togglePembayaranMobile();
+            render();
+            hitungTotal();
+            alert(`✅ Penerimaan ${selectedNo} berhasil dimuat. Silakan ubah data lalu simpan.`);
+        } catch (error) {
+            alert('❌ Gagal memuat penerimaan: ' + error.message);
+        } finally {
+            button.disabled = false;
+            button.innerText = '✏️ EDIT';
+        }
+    }
+
+    function filterBarangSupplier() {
+        const supplierId = document.getElementById('pilihSupplier').value;
+        selectedSupplierId = supplierId || null;
+        const modalBarang = document.getElementById('modalBarang');
+        modalBarang.innerHTML = '<option value="">-- Pilih Barang --</option>';
+
+        const selectedSupplier = listAgenSupplier.find(s => String(s.id) === String(supplierId));
+        const selectedNama = selectedSupplier ? getNamaAgen(selectedSupplier) : '';
+        const filtered = selectedNama ? listBarang.filter(b => (b.supplier || '').toLowerCase() === selectedNama.toLowerCase()) : listBarang;
+        filtered.sort((a,b)=>a.nama_barang.localeCompare(b.nama_barang)).forEach(b => {
+            modalBarang.options.add(new Option(b.nama_barang, b.id));
+        });
+        autoFillHargaModal();
+    }
+
+    function autoFillHargaModal() {
+        const supplierId = document.getElementById('pilihSupplier').value;
+        const brgId = document.getElementById('modalBarang').value;
+        const satuanDipilih = (document.getElementById('modalSatuan').value || '').toLowerCase();
+        
+        if(!brgId) return;
+
+        let hargaBal = 0;
+        let hargaPack = 0;
+        let hargaPcs = 0;
+
+        const dataAgen = listAgenSupplier.find(a => String(a.id) === String(supplierId));
+        
+        if (dataAgen) {
+            const settingHarga = listHargaAgen.find(h => 
+                String(h.agen_id).trim() === String(dataAgen.id).trim() && 
+                String(h.barang_id).trim() === String(brgId).trim()
+            );
+            if (settingHarga) {
+                hargaBal = Number(settingHarga.harga_bal) || 0;
+                hargaPack = Number(settingHarga.harga_pack) || 0;
+                hargaPcs = Number(settingHarga.harga_pcs) || 0;
+            }
+        }
+
+        const brg = listBarang.find(b => String(b.id) === String(brgId));
+        if (brg) {
+            if (hargaBal === 0) hargaBal = Number(brg.harga_bal) || Number(brg.harga_beli_dasar) || 0;
+            if (hargaPack === 0) hargaPack = Number(brg.harga_pack) || Number(brg.harga_beli_pack) || 0;
+            if (hargaPcs === 0) hargaPcs = Number(brg.harga_pcs) || Number(brg.harga_beli_pcs) || 0;
+
+            const isiPack = Number(brg.isi_pack) || 1;
+            const isiPcs = Number(brg.isi_pcs) || 1;
+
+            if (hargaPack === 0 && hargaBal > 0 && isiPack > 0) {
+                hargaPack = Math.round(hargaBal / isiPack);
+            }
+            if (hargaPcs === 0 && hargaBal > 0 && isiPack > 0 && isiPcs > 0) {
+                hargaPcs = Math.round(hargaBal / (isiPack * isiPcs));
+            } else if (hargaPcs === 0 && hargaPack === 0 && isiPcs > 0) {
+                hargaPcs = Math.round(hargaPack / isiPcs);
+            }
+        }
+
+        let hargaDitemukan = 0;
+        if (satuanDipilih.includes('bal')) {
+            hargaDitemukan = hargaBal;
+        } else if (satuanDipilih.includes('pack')) {
+            hargaDitemukan = hargaPack;
+        } else {
+            hargaDitemukan = hargaPcs;
+        }
+
+        document.getElementById('modalHarga').value = hargaDitemukan > 0 ? hargaDitemukan.toLocaleString('id-ID') : '0';
+    }
+
+    function openModal(mode) { 
+        const sup = document.getElementById('pilihSupplier').value;
+        if(!sup) return alert("Pilih Supplier terlebih dahulu!");
+        
+        currentMode = mode; 
+        editIndex = -1; 
+        
+        document.getElementById('modalTitle').innerText = mode === 'TERIMA' ? "Tambah Barang Diterima" : "Tambah Retur Barang";
+        filterBarangSupplier();
+        document.getElementById('modalQty').value = "0";
+        autoFillHargaModal();
+        document.getElementById('modalInput').style.display = "block"; 
+    }
+
+    function closeModal() { 
+        document.getElementById('modalInput').style.display = "none"; 
+    }
+
+    function getBarangKonversi(barang) {
+        const jenis = (barang?.satuan_jenis || 'pcs').toLowerCase();
+        const isiPack = Number(barang?.isi_pack) || 1;
+        const isiPcs = Number(barang?.isi_pcs) || 1;
+        if (jenis === 'kg') return { jenis: 'kg', base: 'Kg', packPerBal: 1, pcsPerPack: 1 };
+        if (jenis === 'lembar') return { jenis: 'lembar', base: 'Lembar', packPerBal: 1, pcsPerPack: isiPcs || 1 };
+        return { jenis: 'pcs', base: 'Pcs', packPerBal: isiPack || 1, pcsPerPack: isiPcs || 1 };
+    }
+
+    function qtyKeSatuanTerkecil(barang, qty, satuan) {
+        const jml = Number(qty) || 0;
+        if (jml <= 0) return 0;
+
+        const cfg = getBarangKonversi(barang);
+        const unit = (satuan || '').toLowerCase();
+
+        if (cfg.jenis === 'kg') return jml;
+        if (cfg.jenis === 'lembar') {
+            if (unit.includes('bal')) return jml * (cfg.packPerBal * cfg.pcsPerPack);
+            if (unit.includes('pack')) return jml * cfg.pcsPerPack;
+            return jml;
+        }
+
+        if (unit.includes('bal')) return jml * (cfg.packPerBal * cfg.pcsPerPack);
+        if (unit.includes('pack')) return jml * cfg.pcsPerPack;
+        return jml;
+    }
+
+    function qtyDariSatuanTerkecil(barang, qtyBase, satuan) {
+        const cfg = getBarangKonversi(barang);
+        const unit = (satuan || '').toLowerCase();
+        const pembagi = unit.includes('bal') ? cfg.packPerBal * cfg.pcsPerPack : unit.includes('pack') ? cfg.pcsPerPack : 1;
+        return pembagi > 0 ? (Number(qtyBase) || 0) / pembagi : Number(qtyBase) || 0;
+    }
+
+    function addItem() {
+        const idB = document.getElementById('modalBarang').value;
+        const s = document.getElementById('modalSatuan').value;
+        const q = parseFloat(document.getElementById('modalQty').value) || 0;
+        const h = getAngka(document.getElementById('modalHarga').value);
+        
+        if(!idB) return alert("Pilih barang terlebih dahulu!");
+        if(q <= 0) return alert("Qty harus lebih dari 0!");
+
+        const brg = listBarang.find(b => b.id === idB);
+        const qtyBase = qtyKeSatuanTerkecil(brg, q, s);
+        const itemObj = { 
+            id_barang: idB, 
+            barang: brg.nama_barang, 
+            satuan: s, 
+            qty: q, 
+            qty_base: qtyBase, 
+            harga: h, 
+            total: q * h 
+        };
+        
+        const targetArray = currentMode === 'TERIMA' ? itemsTerima : itemsRetur;
+
+        if (editIndex > -1) {
+            targetArray[editIndex] = itemObj;
+        } else { 
+            const existingIdx = targetArray.findIndex(i => i.id_barang === idB && i.satuan === s);
+            if(existingIdx > -1) {
+                targetArray[existingIdx].qty += q;
+                targetArray[existingIdx].qty_base += qtyBase;
+                targetArray[existingIdx].total = targetArray[existingIdx].qty * targetArray[existingIdx].harga;
+            } else {
+                targetArray.push(itemObj); 
+            }
+        }
+        
+        render(); 
+        closeModal(); 
+        hitungTotal();
+    }
+
+    function editItem(idx, mode) {
+        currentMode = mode; 
+        editIndex = idx; 
+        const item = mode === 'TERIMA' ? itemsTerima[idx] : itemsRetur[idx];
+        
+        filterBarangSupplier();
+        document.getElementById('modalTitle').innerText = mode === 'TERIMA' ? "Edit Barang Diterima" : "Edit Retur Barang";
+        document.getElementById('modalBarang').value = item.id_barang;
+        document.getElementById('modalSatuan').value = item.satuan; 
+        document.getElementById('modalQty').value = item.qty;
+        document.getElementById('modalHarga').value = item.harga.toLocaleString('id-ID');
+        document.getElementById('modalInput').style.display = "block";
+    }
+
+    function deleteItem(idx, mode) {
+        if(confirm("Hapus baris item ini?")) {
+            if(mode === 'TERIMA') itemsTerima.splice(idx, 1);
+            else itemsRetur.splice(idx, 1);
+            render();
+            hitungTotal();
+        }
+    }
+
+    function render() {
+        const draw = (data, tableId, mode) => {
+            const tb = document.getElementById(tableId).querySelector('tbody'); 
+            tb.innerHTML = '';
+            data.forEach((it, idx) => {
+                const r = tb.insertRow();
+                r.innerHTML = `<td>${it.barang}<br><small style="color:#64748b;">${it.satuan} @${it.harga.toLocaleString()}</small></td>
+                               <td>${it.qty}</td>
+                               <td>${it.total.toLocaleString()}</td>
+                               <td>
+                                   <button class="btn-action" style="background:#3b82f6" onclick="editItem(${idx},'${mode}')">✏️</button>
+                                   <button class="btn-action" style="background:#ef4444" onclick="deleteItem(${idx},'${mode}')">🗑️</button>
+                               </td>`;
+            });
+        };
+        draw(itemsTerima, 'tabelTerima', 'TERIMA'); 
+        draw(itemsRetur, 'tabelRetur', 'RETUR');
+    }
+
+    function hitungTotal() {
+        const tt = itemsTerima.reduce((a, b) => a + b.total, 0); 
+        const tr = itemsRetur.reduce((a, b) => a + b.total, 0);
+        const grand = tt - tr;
+
+        document.getElementById('subTerima').innerText = "Rp " + tt.toLocaleString('id-ID');
+        document.getElementById('subRetur').innerText = "Rp " + tr.toLocaleString('id-ID');
+        document.getElementById('txtTerima').innerText = "Rp " + tt.toLocaleString('id-ID');
+        document.getElementById('txtRetur').innerText = "Rp " + tr.toLocaleString('id-ID');
+        document.getElementById('txtGrand').innerText = "Rp " + grand.toLocaleString('id-ID');
+        hitungKembalianMobile();
+    }
+
+    function togglePembayaranMobile() {
+        const isChecked = document.getElementById('cbBonFull').checked;
+        const inputCash = document.getElementById('inBayarCash');
+        const inputTrf = document.getElementById('inBayarTrf');
+
+        if (isChecked) {
+            inputCash.value = '0';
+            inputTrf.value = '0';
+            inputCash.disabled = true;
+            inputTrf.disabled = true;
+            inputCash.style.backgroundColor = '#e2e8f0';
+            inputTrf.style.backgroundColor = '#e2e8f0';
+        } else {
+            inputCash.disabled = false;
+            inputTrf.disabled = false;
+            inputCash.style.backgroundColor = 'transparent';
+            inputTrf.style.backgroundColor = 'transparent';
+        }
+
+        hitungKembalianMobile();
+    }
+
+    function hitungKembalianMobile() {
+        const tunai = getAngka('inBayarCash');
+        const tf = getAngka('inBayarTrf');
+        const bonLamaDariSaldo = supplierTerpilih ? Math.abs(Number(supplierTerpilih.saldo_bon || 0)) : getAngka('inputBonLama');
+        const bonLama = supplierTerpilih ? bonLamaDariSaldo : getAngka('inputBonLama');
+        const grandBarang = itemsTerima.reduce((a, b) => a + b.total, 0) - itemsRetur.reduce((a, b) => a + b.total, 0);
+        const totalTagihan = grandBarang + bonLama;
+
+        document.getElementById('totalTagihan').innerText = totalTagihan.toLocaleString('id-ID');
+
+        let sisaBon = totalTagihan - tunai - tf;
+        const labelSisa = sisaBon < 0 ? 'KEMBALIAN:' : 'SISA BON/HUTANG:';
+        document.getElementById('labelSisaBon').innerText = labelSisa;
+        document.getElementById('lblSisaBon').innerText = Math.abs(sisaBon).toLocaleString('id-ID');
+    }
+
+    async function updateBonSupplierMobile() {
+        const supplierId = document.getElementById('pilihSupplier').value;
+        selectedSupplierId = supplierId || null;
+        if (!supplierId) {
+            bonLamaVal = 0;
+            document.getElementById('lblBonLama').innerText = '0';
+            document.getElementById('inputBonLama').value = '0';
+            document.getElementById('boxBonLama').style.display = 'none';
+            document.getElementById('notifHutang').style.display = 'none';
+            supplierTerpilih = null;
+            return;
+        }
+
+        try {
+            const supplier = listAgenSupplier.find(s => String(s.id) === String(supplierId));
+            if (!supplier) {
+                supplierTerpilih = null;
+                document.getElementById('notifHutang').style.display = 'none';
+                document.getElementById('boxBonLama').style.display = 'none';
+                return;
+            }
+
+            supplierTerpilih = supplier;
+            let hutang = Number(supplier.saldo_bon || 0);
+            if (isEditMode && originalPenerimaanData && (String(originalPenerimaanData.header.agen_id) === String(supplier.id) || getNamaAgen(supplier) === originalPenerimaanData.header.supplier)) {
+                hutang -= Number(originalPenerimaanData.header.sisa_bon || 0);
+            }
+            bonLamaVal = Math.abs(hutang);
+
+            document.getElementById('lblBonLama').innerText = bonLamaVal.toLocaleString('id-ID');
+            document.getElementById('inputBonLama').value = bonLamaVal.toLocaleString('id-ID');
+            document.getElementById('boxBonLama').style.display = hutang !== 0 ? 'block' : 'none';
+
+            const notif = document.getElementById('notifHutang');
+            if (hutang > 0) {
+                notif.innerText = '⚠️ MASIH PUNYA BON KURANG KE SUPPLIER INI !';
+                notif.style.display = 'block';
+                notif.style.color = '#c53030';
+            } else if (hutang < 0) {
+                notif.innerText = '✅ SUPPLIER INI PUNYA UANG MUKA/KREDIT!';
+                notif.style.display = 'block';
+                notif.style.color = '#27ae60';
+            } else {
+                notif.style.display = 'none';
+            }
+
+            hitungKembalianMobile();
+        } catch (e) {
+            console.error('Error update bon supplier:', e);
+        }
+    }
+
+    async function connectBT() {
+        try {
+            const device = await navigator.bluetooth.requestDevice({
+                acceptAllDevices: true,
+                optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb']
+            });
+            const server = await device.gatt.connect();
+            const service = await server.getPrimaryService('000018f0-0000-1000-8000-00805f9b34fb');
+            const characteristics = await service.getCharacteristics();
+            btCharacteristic = characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse);
+            
+            connectedDeviceId = device.id;
+            document.getElementById('statusBT').innerText = "Status: Terhubung (" + device.name + ")";
+            document.getElementById('statusBT').style.color = "#10b981";
+
+            const savedSize = localStorage.getItem('printerSize_' + connectedDeviceId);
+            if (savedSize) document.getElementById('ukuranKertas').value = savedSize;
+        } catch (e) { alert("Bluetooth Gagal Connect: " + e); }
+    }
+
+    async function printToBT(text) {
+        if (!btCharacteristic) throw "Printer Bluetooth belum terhubung!";
+        const data = new TextEncoder().encode(text);
+        for (let i = 0; i < data.length; i += 20) {
+            await btCharacteristic.writeValue(data.slice(i, i + 20));
+            await new Promise(r => setTimeout(r, 45)); 
+        }
+    }
+
+    async function buatGambarStruk(dataStruk) {
+        const area = document.getElementById('areaCetakGambar');
+        
+        let htmlContent = `
+            <div style="text-align: center; margin-bottom: 10px;">
+                <h2 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px;">${namaTokoGlobal}</h2>
+                <div>${alamatTokoGlobal}</div>
+                <div class="garis"></div>
+                <div style="font-weight: bold; font-size: 16px; margin: 5px 0;">FAKTUR PENERIMAAN BARANG</div>
+                <div class="garis"></div>
+            </div>
+            <div class="flex-row"><span>NO: ${dataStruk.noFaktur}</span><span>TGL: ${dataStruk.tglIndo}</span></div>
+            <div class="flex-row"><span>SPL: ${dataStruk.supplier.toUpperCase()}</span><span>OPR: ${dataStruk.penerima}</span></div>
+            <div class="garis"></div>
+        `;
+
+        if(dataStruk.itemsTerima.length > 0) {
+            htmlContent += `<div style="font-weight: bold;">DITERIMA:</div>`;
+            dataStruk.itemsTerima.forEach(i => {
+                htmlContent += `
+                    <div style="margin-top: 4px;">${i.barang}</div>
+                    <div class="flex-row">
+                        <span>&nbsp;&nbsp;${i.qty} ${i.satuan} x ${i.harga.toLocaleString('id-ID')}</span>
+                        <span>${i.total.toLocaleString('id-ID')}</span>
+                    </div>
+                `;
+            });
+            htmlContent += `<div class="garis"></div>`;
+            htmlContent += `<div class="flex-row" style="font-weight: bold;"><span>TOTAL TERIMA:</span><span>Rp ${dataStruk.tt.toLocaleString('id-ID')}</span></div>`;
+        }
+
+        if(dataStruk.itemsRetur.length > 0) {
+            htmlContent += `<div style="font-weight: bold; margin-top: 10px; color:red;">RETUR SUPPLIER:</div>`;
+            dataStruk.itemsRetur.forEach(i => {
+                htmlContent += `
+                    <div style="margin-top: 4px; color:red;">[RETUR] ${i.barang}</div>
+                    <div class="flex-row" style="color:red;">
+                        <span>&nbsp;&nbsp;${i.qty} ${i.satuan} x ${i.harga.toLocaleString('id-ID')}</span>
+                        <span>-${i.total.toLocaleString('id-ID')}</span>
+                    </div>
+                `;
+            });
+            htmlContent += `<div class="garis"></div>`;
+            htmlContent += `<div class="flex-row" style="font-weight: bold; color:red;"><span>TOTAL RETUR:</span><span>-Rp ${dataStruk.tr.toLocaleString('id-ID')}</span></div>`;
+        }
+
+        htmlContent += `<div class="garis-tebal"></div>`;
+        htmlContent += `<div class="flex-row" style="font-weight: bold; font-size: 16px;"><span>GRAND TOTAL:</span><span>Rp ${dataStruk.grand.toLocaleString('id-ID')}</span></div>`;
+        if (dataStruk.bonLama > 0) {
+            htmlContent += `<div class="flex-row" style="font-size: 13px;"><span>BON LAMA (HUTANG):</span><span>Rp ${dataStruk.bonLama.toLocaleString('id-ID')}</span></div>`;
+        }
+        htmlContent += `<div class="flex-row" style="font-weight: bold; font-size: 15px;"><span>TOTAL TAGIHAN:</span><span>Rp ${(dataStruk.grand + dataStruk.bonLama).toLocaleString('id-ID')}</span></div>`;
+        if (dataStruk.bayarCash > 0) {
+            htmlContent += `<div class="flex-row" style="font-size: 13px;"><span>Bayar CASH:</span><span>Rp ${dataStruk.bayarCash.toLocaleString('id-ID')}</span></div>`;
+        }
+        if (dataStruk.bayarTrf > 0) {
+            htmlContent += `<div class="flex-row" style="font-size: 13px;"><span>Bayar TRF:</span><span>Rp ${dataStruk.bayarTrf.toLocaleString('id-ID')}</span></div>`;
+        }
+        const labelSisa = dataStruk.sisaBon < 0 ? 'KEMBALIAN:' : 'SISA BON/HUTANG:';
+        htmlContent += `<div class="flex-row" style="font-weight: bold; font-size: 15px; background: rgba(255,253,245,0.5); padding: 4px; border-radius: 6px; margin-top: 6px;"><span>${labelSisa}</span><span>Rp ${Math.abs(dataStruk.sisaBon).toLocaleString('id-ID')}</span></div>`;
+        htmlContent += `<div class="garis"></div>`;
+
+        area.innerHTML = htmlContent;
+
+        const canvas = await html2canvas(area, { scale: 2, backgroundColor: "#ffffff", logging: false });
+        const imgUrl = canvas.toDataURL("image/jpeg", 0.9);
+        
+        document.getElementById('imgPreviewLaporan').src = imgUrl;
+        document.getElementById('modalPreviewLaporan').style.display = 'block';
+
+        const downloadLink = document.createElement("a");
+        downloadLink.href = imgUrl;
+        downloadLink.download = `Faktur_${dataStruk.noFaktur}.jpg`;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+
+        let pesanWA = `Halo admin ${dataStruk.supplier},\nBerikut adalah bukti penerimaan barang & update stok dengan No. Faktur *${dataStruk.noFaktur}* pada tanggal *${dataStruk.tglIndo}*.\n\n_Mohon lampirkan gambar struk penerimaan yang baru saja diunduh._`;
+        let waUrl = `https://wa.me/?text=${encodeURIComponent(pesanWA)}`;
+        
+        document.getElementById('btnKirimWA').onclick = function() {
+            window.open(waUrl, '_blank');
+        };
+    }
+
+    function tutupModalDanReset() {
+        document.getElementById('modalPreviewLaporan').style.display = 'none';
+        resetFormForNewFaktur();
+    }
+
+    async function simpanDanUpdateStok() {
+        let errorList = [];
+        const supplierId = document.getElementById('pilihSupplier').value;
+        const supplierNama = supplierTerpilih ? getNamaAgen(supplierTerpilih) : (document.getElementById('pilihSupplier').selectedOptions[0]?.text || '');
+        const penerima = document.getElementById('penerima').value;
+
+        if (!supplierId) errorList.push("- Supplier belum dipilih");
+        if (itemsTerima.length === 0 && itemsRetur.length === 0) {
+            errorList.push("- Belum ada item (Terima/Retur) yang dimasukkan");
+        }
+
+        const isTanpaPrinter = document.getElementById('cbTanpaPrinter').checked;
+        if (!btCharacteristic && !isTanpaPrinter) {
+            errorList.push("- Printer Bluetooth belum terhubung (Centang 'TANPA PRINTER' jika tidak mencetak)");
+        }
+
+        if (errorList.length > 0) {
+            alert("⚠️ DATA BELUM LENGKAP:\n\n" + errorList.join("\n"));
+            return; 
+        }
+
+        const btn = document.getElementById('btnSimpan');
+        btn.innerText = "MENYIMPAN DATA..."; btn.disabled = true;
+
+        const noFaktur = document.getElementById('noFaktur').value;
+        const tglInput = document.getElementById('tglFaktur').value;
+        const [y, m, d] = tglInput.split('-');
+        const tglIndo = `${d}/${m}/${y}`;
+        
+        const tt = itemsTerima.reduce((a, b) => a + b.total, 0);
+        const tr = itemsRetur.reduce((a, b) => a + b.total, 0);
+        const grand = tt - tr;
+
+        let totalQtyBase = itemsTerima.reduce((a, b) => a + (b.qty_base || b.qty), 0);
+
+        try {
+            const bayarCash = getAngka('inBayarCash');
+            const bayarTrf = getAngka('inBayarTrf');
+            let bonLama = supplierTerpilih ? Math.abs(Number(supplierTerpilih.saldo_bon || 0)) : (getAngka('inputBonLama') || 0);
+            if (isEditMode && originalPenerimaanData && supplierTerpilih && (String(originalPenerimaanData.header.agen_id) === String(supplierTerpilih.id) || supplierNama === originalPenerimaanData.header.supplier)) {
+                bonLama = Math.abs(Number(supplierTerpilih.saldo_bon || 0) - Number(originalPenerimaanData.header.sisa_bon || 0));
+            }
+            const totalTagihanAkhir = grand + bonLama;
+            const sisaBon = totalTagihanAkhir - bayarCash - bayarTrf;
+
+            if (isEditMode && originalPenerimaanData) {
+                for (const oldDetail of originalPenerimaanData.details) {
+                    const { data: oldBarang } = await _supabase.from('barang').select('stok_sekarang').eq('id', oldDetail.barang_id).single();
+                    const oldQty = Number(oldDetail.qty) || 0;
+                    const tipeDetailLama = oldDetail.status || oldDetail.tipe;
+                    const delta = tipeDetailLama === 'RETUR' ? oldQty : -oldQty;
+                    await _supabase.from('barang').update({ stok_sekarang: Number(oldBarang?.stok_sekarang || 0) + delta }).eq('id', oldDetail.barang_id);
+                }
+
+                const oldSupplier = originalPenerimaanData.header.supplier;
+                const oldSupplierData = listAgenSupplier.find(item => getNamaAgen(item) === oldSupplier);
+                if (oldSupplierData) {
+                    const { data: supplierRow } = await _supabase.from('agen').select('saldo_bon').eq('id', oldSupplierData.id).single();
+                    await _supabase.from('agen').update({ saldo_bon: Number(supplierRow?.saldo_bon || 0) - Number(originalPenerimaanData.header.sisa_bon || 0) }).eq('id', oldSupplierData.id);
+                }
+
+                const { error: errHeader } = await _supabase.from('pembelian_header').update({
+                    supplier: supplierNama,
+                    agen_id: supplierTerpilih?.id || supplierId || null,
+                    total_qty: totalQtyBase,
+                    total_rupiah: grand,
+                    bayar_cash: bayarCash,
+                    bayar_transfer: bayarTrf,
+                    sisa_bon: sisaBon
+                }).eq('toko_id', tokoIdGlobal).eq('no_pb', noFaktur);
+                if (errHeader) throw new Error("Header: " + errHeader.message);
+                const { error: errDelete } = await _supabase.from('pembelian_detail').delete().eq('toko_id', tokoIdGlobal).eq('no_pb', noFaktur);
+                if (errDelete) throw new Error("Hapus detail lama: " + errDelete.message);
+            } else {
+                const { error: errHeader } = await _supabase.from('pembelian_header').insert([{
+                    id: noFaktur,
+                    toko_id: tokoIdGlobal,
+                    no_pb: noFaktur,
+                    supplier: supplierNama,
+                    agen_id: supplierTerpilih?.id || supplierId || null,
+                    total_qty: totalQtyBase,
+                    total_rupiah: grand,
+                    bayar_cash: bayarCash,
+                    bayar_transfer: bayarTrf,
+                    sisa_bon: sisaBon,
+                    created_at: new Date()
+                }]);
+                if (errHeader) throw new Error("Header: " + errHeader.message);
+            }
+
+            let counter = 1;
+            
+            for (const item of itemsTerima) {
+                const uniqueDetailId = `${noFaktur}-D${counter++}`;
+                const { error: errDetail } = await _supabase.from('pembelian_detail').insert([{
+                    id: uniqueDetailId,
+                    toko_id: tokoIdGlobal,
+                    no_pb: noFaktur,
+                    barang_id: item.id_barang,
+                    qty: item.qty_base || item.qty,
+                    satuan: item.satuan,
+                    status: 'TERIMA',
+                    harga_satuan: item.harga,
+                    subtotal: item.total
+                }]);
+                
+                if (errDetail) throw new Error("Gagal menyimpan detail (Terima): " + errDetail.message);
+
+                const { data: brg } = await _supabase.from('barang').select('stok_sekarang').eq('id', item.id_barang).single();
+                const stokBaru = (Number(brg?.stok_sekarang) || 0) + (Number(item.qty_base) || Number(item.qty));
+                await _supabase.from('barang').update({ stok_sekarang: stokBaru }).eq('id', item.id_barang);
+            }
+
+            for (const item of itemsRetur) {
+                const uniqueDetailId = `${noFaktur}-R${counter++}`;
+                const { error: errRetur } = await _supabase.from('pembelian_detail').insert([{
+                    id: uniqueDetailId,
+                    toko_id: tokoIdGlobal,
+                    no_pb: noFaktur,
+                    barang_id: item.id_barang,
+                    qty: item.qty_base || item.qty,
+                    satuan: item.satuan, 
+                    status: 'RETUR',
+                    harga_satuan: item.harga,
+                    subtotal: item.total
+                }]);
+                
+                if (errRetur) throw new Error("Gagal menyimpan detail (Retur): " + errRetur.message);
+
+                const { data: brg } = await _supabase.from('barang').select('stok_sekarang').eq('id', item.id_barang).single();
+                const stokBaru = (Number(brg?.stok_sekarang) || 0) - (Number(item.qty_base) || Number(item.qty));
+                await _supabase.from('barang').update({ stok_sekarang: stokBaru }).eq('id', item.id_barang);
+            }
+
+            if (supplierTerpilih && supplierTerpilih.id) {
+                await _supabase.from('agen')
+                    .update({ saldo_bon: sisaBon })
+                    .eq('id', supplierTerpilih.id)
+                    .eq('toko_id', tokoIdGlobal);
+            }
+
+            if (btCharacteristic && !isTanpaPrinter) {
+                btn.innerText = "MENCETAK STRUK...";
+                const lebar = parseInt(document.getElementById('ukuranKertas').value);
+                const buatBaris = (l, r) => { 
+                    let space = lebar - l.length - String(r).length; 
+                    return l + " ".repeat(Math.max(1, space)) + r + "\n"; 
+                };
+                const garisStrip = "-".repeat(lebar) + "\n";
+                const garisSamaDengan = "=".repeat(lebar) + "\n";
+
+                let p = `\x1B\x40`;
+                p += `\x1B\x61\x01\x1B\x45\x01\x1B\x21\x10${namaTokoGlobal.toUpperCase()}\n`; 
+                p += `\x1B\x21\x00\x1B\x45\x00${alamatTokoGlobal}\n${garisStrip}`; 
+                p += `\x1B\x45\x01FAKTUR PENERIMAAN BARANG\x1B\x45\x00\n${garisStrip}`;
+                p += `\x1B\x61\x00` + buatBaris(`NO: ${noFaktur}`, `TGL: ${tglIndo}`); 
+                p += buatBaris(`SPL: ${supplierNama}`, `OPR: ${penerima}`) + garisStrip;
+                
+                if(itemsTerima.length > 0) {
+                    p += `\x1B\x45\x01DITERIMA:\x1B\x45\x00\n`;
+                    itemsTerima.forEach(i => { p += `${i.barang}\n` + buatBaris(`  ${i.qty} ${i.satuan} x ${i.harga.toLocaleString('id-ID')}`, i.total.toLocaleString('id-ID')); });
+                    p += garisStrip + buatBaris(`TOTAL TERIMA:`, `Rp ${tt.toLocaleString('id-ID')}`);
+                }
+
+                if(itemsRetur.length > 0) {
+                    p += `\n\x1B\x45\x01RETUR SUPPLIER:\x1B\x45\x00\n`;
+                    itemsRetur.forEach(i => { p += `[RETUR] ${i.barang}\n` + buatBaris(`  ${i.qty} ${i.satuan} x ${i.harga.toLocaleString('id-ID')}`, `-${i.total.toLocaleString('id-ID')}`); });
+                    p += garisStrip + buatBaris(`TOTAL RETUR:`, `Rp ${tr.toLocaleString('id-ID')}`);
+                }
+
+                p += garisSamaDengan;
+                p += `\x1B\x45\x01` + buatBaris(`GRAND TOTAL:`, `Rp ${grand.toLocaleString('id-ID')}`) + `\x1B\x45\x00\n\n\n\n\x1B\x56\x41\x03`;
+
+                await printToBT(p);
+            }
+
+            btn.innerText = "MEMBUAT DIGITAL FAKTUR...";
+            await buatGambarStruk({
+                noFaktur,
+                tglIndo,
+                supplier: supplierNama,
+                penerima,
+                itemsTerima,
+                itemsRetur,
+                tt,
+                tr,
+                grand,
+                bonLama,
+                bayarCash,
+                bayarTrf,
+                sisaBon
+            });
+
+            btn.innerText = "SUKSES DISIMPAN";
+        } catch (e) {
+            alert("❌ DATABASE ERROR: " + (e.message || e));
+            btn.innerText = "SIMPAN & UPDATE STOK"; 
+            btn.disabled = false;
+        }
+    }
+
+    function logout() {
+        if(confirm("Apakah Anda yakin ingin keluar?")) {
+            _supabase.auth.signOut().then(() => {
+                window.location.replace("index.html");
+            });
+        }
+    }
+
+    window.onload = verifikasiSesi;
+</script>
+</body>
+</html>

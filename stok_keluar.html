@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stok Keluar Bahan Baku - PosApp</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Courier+Prime&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="tailwind.css">
+    <style>
+        :root { --bg-main: #f8f9fa; --bg-card: #ffffff; --text-main: #2d3436; --text-muted: #888888; --border-line: #e0e0e0; --p-color: #334155; --blue: #1ba0e2; --red: #f05050; --green: #27c24c; --sidebar-width: 250px; --topbar-height: 60px; }
+        [data-theme="dark"] { --bg-main: #121212; --bg-card: #1e1e1e; --text-main: #f1f2f6; --text-muted: #aaaaaa; --border-line: #333333; }
+        body { font-family: 'Roboto Condensed', sans-serif; margin: 0; background: var(--bg-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; color: var(--text-main); }
+        .topbar { height: var(--topbar-height); background: var(--bg-card); padding: 0 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-bottom: 3px solid var(--p-color); flex-shrink: 0; }
+        .topbar-left, .topbar-right { display: flex; align-items: center; gap: 15px; }
+        .menu-toggle { background: var(--bg-main); border: 1px solid var(--border-line); font-size: 20px; cursor: pointer; color: var(--text-main); border-radius: 5px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+        .store-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; text-decoration: none; }
+        .store-logo { width: 35px; height: 35px; background: var(--bg-main); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; }
+        .store-info h3 { margin: 0; font-size: 16px; color: var(--p-color); }
+        .store-info p { margin: 0; font-size: 12px; color: var(--text-muted); }
+        .btn-theme { background: none; border: none; font-size: 20px; cursor: pointer; }
+        .btn-logout { background: none; border: none; color: var(--red); cursor: pointer; font-weight: bold; font-size: 13px; text-decoration: underline; }
+        .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+        .sidebar { width: var(--sidebar-width); background: var(--bg-card); border-right: 1px solid var(--border-line); display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; transition: width 0.3s; }
+        .sidebar.collapsed { width: 0; border: none; }
+        .nav-menu { padding: 15px 0; width: var(--sidebar-width); }
+        .nav-item { padding: 12px 20px; display: block; color: var(--text-main); text-decoration: none; font-size: 15px; border-bottom: 1px solid var(--border-line); font-weight: bold; }
+        .nav-item:hover, .nav-item.active { background: var(--bg-main); color: var(--p-color); border-right: 4px solid var(--p-color); }
+        
+        .content-area { padding: 25px; overflow-y: auto; flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; box-sizing: border-box; }
+        #loader { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-main); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 999; color: var(--text-muted); }
+        
+        .card { background: var(--bg-card); border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 1px solid var(--border-line); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--border-line); padding-bottom: 10px; }
+        
+        .form-grid-container { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 12px; color: var(--text-muted); text-transform: uppercase; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border-line); border-radius: 6px; background: var(--bg-main); color: var(--text-main); font-weight: bold; box-sizing: border-box; font-family: inherit; }
+        
+        .btn-action { padding: 10px 15px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; width: 100%; text-transform: uppercase; font-family: inherit; }
+        .btn-icon { background: transparent; border: none; cursor: pointer; font-size: 14px; padding: 0 4px; }
+        
+        .link-kembali { color: var(--green); text-decoration: none; font-weight: bold; font-size: 14px; display: inline-flex; align-items: center; gap: 5px; margin-bottom: 15px; }
+        .link-kembali:hover { text-decoration: underline; }
+
+        .bon-container { background: #fffdf5; color: #000; font-family: 'Courier Prime', monospace; padding: 15px; border-radius: 4px; border: 1px dashed #ccc; font-size: 13px; width: 100%; box-sizing: border-box; }
+        [data-theme="dark"] .bon-container { background: #2d2d2d; color: #f1f1f1; border-color: #555; }
+        .toko-title { text-align: center; font-weight: bold; font-size: 16px; margin-bottom: 5px; text-transform: uppercase; }
+        .bon-divider { border-bottom: 1px dashed #999; margin: 8px 0; }
+        .bon-header-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 5px; }
+        .text-right { text-align: right; }
+        .bon-table { width: 100%; text-align: left; border-collapse: collapse; margin-top: 5px; }
+        .bon-table th, .bon-table td { padding: 4px 0; vertical-align: middle; }
+        .bon-table th { border-bottom: 1px dashed #999; }
+    /* --- GAYA INDIKATOR JARINGAN --- */
+.network-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 15px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #f1f5f9; /* Background tipis agar terlihat */
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.network-status .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Jika Online (Konek) */
+.network-status.online .dot {
+    background-color: #10b981; /* Hijau */
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: pulse-green 1.5s infinite;
+}
+.network-status.online .status-text {
+    color: #10b981;
+}
+
+/* Jika Offline (Error) */
+.network-status.offline .dot {
+    background-color: #ef4444; /* Merah */
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+    animation: pulse-red 1.5s infinite;
+}
+.network-status.offline .status-text {
+    color: #ef4444;
+}
+
+/* Animasi Denyut Hijau */
+@keyframes pulse-green {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* Animasi Denyut Merah */
+@keyframes pulse-red {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+	</style>
+    <link rel="stylesheet" href="gloss.css">
+	<style>
+	    .topbar-user { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+	    .content-area { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; position: relative; }
+	    .invoice-toolbar { width: 100%; max-width: 620px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+	    #areaBon { width: 100%; max-width: 620px; min-width: 0; }
+	    .modal { display: none; position: fixed; inset: 0; z-index: 2000; padding: 12px; box-sizing: border-box; overflow-y: auto; background: rgba(0,0,0,.6); justify-content: center; align-items: center; }
+	    #modalFormKeluar .modal-content { width: min(100%, 560px); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; }
+	    #modalFormKeluar .card { background: var(--bg-card); border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,.1); border: 1px solid var(--border-line); }
+	    .btn-close { flex: 0 0 auto; padding: 4px 8px; border: 0; background: transparent; color: var(--text-muted); font-size: 22px; font-weight: bold; cursor: pointer; }
+	    @media (max-width: 600px) {
+	        :root { --topbar-height: 104px; }
+	        body { height: 100vh; height: 100dvh; }
+	        .topbar { height: auto; min-height: var(--topbar-height); padding: 8px 12px; box-sizing: border-box; flex-wrap: wrap; gap: 6px; }
+	        .topbar-left, .topbar-right { flex: 1 1 100%; min-width: 0; gap: 8px; }
+	        .topbar-left { justify-content: flex-start; }
+	        .topbar-right { justify-content: space-between; margin: 0; }
+	        .store-brand, .store-info { min-width: 0; }
+	        body:has(#areaBon) .topbar .store-info p,
+	        body:has(#areaBon) .topbar-right .topbar-user #txtNamaUser { display: inline !important; }
+	        body:has(#areaBon) .topbar-right .network-status { display: inline-flex !important; }
+	        body:has(#areaBon) .topbar-right .network-status .status-text { display: inline !important; }
+	        .store-info h3 { max-width: min(52vw, 220px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	        .network-status { margin: 0; padding: 6px 9px; }
+	        .content-area { min-width: 0; padding: 12px; gap: 10px; }
+	        .invoice-toolbar { max-width: 100%; }
+	        #areaBon { max-width: 100%; padding: 12px 10px; }
+	        .bon-table { table-layout: fixed; font-size: 11px; }
+	        .bon-table th, .bon-table td { padding: 3px 2px; overflow-wrap: anywhere; }
+	        .bon-header-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+	        #modalFormKeluar .card { padding: 14px; }
+	        #modalFormKeluar .card-header { gap: 8px; }
+	        #modalFormKeluar .form-group input, #modalFormKeluar .form-group select, #modalFormKeluar .form-group textarea { min-height: 42px; font-size: 16px; }
+	        .modal { padding: 12px; }
+	    }
+	    @media print {
+	        @page { margin: 10mm; }
+	        html, body { width: 100%; height: auto; overflow: visible; background: #fff !important; }
+	        body > * { display: none !important; }
+	        body > .main-container { display: block !important; overflow: visible !important; }
+	        .main-container > * { display: none !important; }
+	        .main-container > .content-area { display: block !important; width: 100%; padding: 0; overflow: visible; }
+	        .content-area > * { display: none !important; }
+	        .content-area > #areaBon { display: block !important; width: 100%; max-width: none; margin: 0; border: 0; padding: 0; overflow: visible; }
+	        #areaBon .btn-action, #areaBon .btn-icon, #areaBon th:last-child, #areaBon td:last-child { display: none !important; }
+	    }
+	</style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <a href="dashboard.html" class="store-brand">
+            <div class="store-logo" id="logoTopbar">🏪</div>
+            <div class="store-info"><h3 id="txtNamaTokoTop">Memuat...</h3><p>Admin</p></div>
+        </a>
+    </div>
+    <div class="topbar-right">
+        
+        <!-- TAMBAHAN INDIKATOR JARINGAN DI SINI -->
+        <div class="network-status" id="networkStatus">
+            <span class="dot"></span>
+            <span class="status-text" id="networkText">Online</span>
+        </div>
+        
+        <button class="btn-theme" id="btnThemeToggle" onclick="toggleTheme()">🌙</button>
+        <span class="topbar-user"><span id="txtNamaUser">User</span></span>
+        <button class="btn-logout" onclick="prosesLogout()">Keluar</button>
+    </div>
+</div>
+
+<div class="main-container">
+    <div class="sidebar collapsed" id="sidebar">
+        <div class="nav-menu">
+            <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+             <a href="agen.html" class="nav-item">👥 Master Agen & Supplier</a>
+             <a href="barang.html" class="nav-item">📦 Master Barang</a>
+             <a href="harga_agen.html" class="nav-item">🏷️ Setting Harga Khusus</a>
+             <a href="stok_masuk.html" class="nav-item">📥 Stok Masuk</a>
+            <a href="stok_keluar.html" class="nav-item active">📤 Stok Keluar Bahan</a>
+            <a href="stok_opname.html" class="nav-item">🧮 Stok Opname</a>
+             <a href="pos_kasir.html" class="nav-item">🛒 POS Kasir</a>
+             <a href="laporan.html" class="nav-item">📈 Pusat Laporan</a>
+             <a href="buku_kas.html" class="nav-item">📖 Buku Kas</a>
+             <a href="payroll.html" class="nav-item">💵 Payroll & Produksi</a>
+             <a href="kontrol_bon_supplier.html" class="nav-item">📉 Kontrol Bon Supplier</a>
+             <a href="pengaturan.html" class="nav-item">⚙️ Pengaturan Toko</a>
+        </div>
+    </div>
+
+    <div class="content-area">
+        <div id="loader"><h2 style="margin:0;">⏳ Menyiapkan Data...</h2></div>
+        <div class="invoice-toolbar">
+            <a href="dashboard.html" class="link-kembali" style="margin:0;">← Kembali ke Dashboard</a>
+            <button class="btn-action" style="width:auto; background:var(--p-color); color:white;" onclick="bukaModalFormKeluar()">+ Input Barang</button>
+        </div>
+        
+        <div class="bon-container" id="areaBon">
+            <div class="toko-title" id="lblTokoBon">NAMA TOKO</div>
+            <div style="text-align:center; font-size:11px; margin-bottom:5px;" id="lblAlamatBon">Alamat...</div>
+            <div style="text-align:center; font-weight:bold; text-decoration:underline; font-size:13px; margin-bottom:10px;">PENGELUARAN STOK / BAHAN BAKU</div>
+            <div class="bon-divider"></div>
+            <div class="bon-header-grid">
+                <div>No : <strong id="lblFaktur">SK-000</strong></div>
+                <div class="text-right">Tgl : <span id="lblTanggal">00/00/00</span></div>
+                <div>Ket: <span id="lblKetKategori">Produksi</span></div>
+                <div class="text-right">Opr: <span id="lblPenerima">-</span></div>
+            </div>
+            <div class="bon-divider"></div>
+            <table class="bon-table">
+                <thead><tr><th>Qty</th><th>Nama Bahan Baku</th><th style="text-align:center;">Aksi</th></tr></thead>
+                <tbody id="tbKeluar"></tbody>
+            </table>
+            <div class="bon-divider" style="border-top:2px dashed #999;"></div>
+            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:14px;"><span>TOTAL ITEM KELUAR</span><span id="totItemKeluar">0 Jenis</span></div>
+
+            <div style="margin-top: 20px;">
+                <button class="btn-action" style="background:var(--red); color:white;" id="btnSimpan" onclick="validasiSimpan()">Simpan & Kurangi Stok</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div id="modalFormKeluar" class="modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="judulFormKeluar">
+    <div class="modal-content">
+        <div class="card">
+            <div class="card-header">
+                <h3 id="judulFormKeluar" style="margin:0;">Input Pemakaian Bahan Baku</h3>
+                <button class="btn-close" type="button" aria-label="Tutup input stok keluar" onclick="tutupModalFormKeluar()">✕</button>
+            </div>
+            <div class="form-grid-container">
+                <div class="form-group">
+                    <label>Kategori Pengeluaran *</label>
+                    <select id="inKategori" onchange="updateKeteranganInfo()">
+                        <option value="PRODUKSI">Digunakan untuk Produksi / Olahan</option>
+                        <option value="RUSAK">Bahan Rusak / Cacat</option>
+                        <option value="EXPIRED">Bahan Kedaluwarsa (Expired)</option>
+                        <option value="OPERASIONAL">Konsumsi / Operasional Toko</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Pilih Bahan Baku (Status: BB) *</label>
+                    <select id="inBarang">
+                        <option value="">-- Memuat Data Bahan Baku --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Jumlah Keluar (Qty Satuan Terkecil)</label>
+                    <input type="number" id="inQty" min="1" value="1" onclick="this.value=''">
+                </div>
+
+                <div class="form-group">
+                    <label>Catatan / Keterangan Tambahan (Opsional)</label>
+                    <textarea id="inCatatan" rows="2" placeholder="Contoh: Untuk adonan kue batch 1"></textarea>
+                </div>
+            </div>
+
+            <button class="btn-action" style="background:var(--p-color); color:white; margin-top: 15px;" onclick="tambahKeDaftarKeluar()">+ Tambahkan ke Daftar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SB_URL = window.APP_CONFIG.url;
+    const SB_KEY = window.APP_CONFIG.key;
+    const _supabase = supabase.createClient(SB_URL, SB_KEY);
+    
+    let tokoIdGlobal = null, namaKasirGlobal = "", namaTokoGlobal = "", alamatTokoGlobal = "";
+    let listBarangBaku = [], cartKeluar = [];
+    let noFakturAktif = "";
+
+    function initTheme() { if (localStorage.getItem('themeMode') === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); document.getElementById('btnThemeToggle').innerText = '☀️'; } }
+    function toggleTheme() { let t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); localStorage.setItem('themeMode', t); document.getElementById('btnThemeToggle').innerText = t === 'dark' ? '☀️' : '🌙'; }
+    initTheme(); 
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+    function bukaModalFormKeluar() {
+        document.getElementById('modalFormKeluar').style.display = 'flex';
+    }
+    function tutupModalFormKeluar() {
+        document.getElementById('modalFormKeluar').style.display = 'none';
+    }
+
+    document.getElementById('modalFormKeluar').addEventListener('click', event => {
+        if (event.target.id === 'modalFormKeluar') tutupModalFormKeluar();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') tutupModalFormKeluar();
+    });
+
+    function buatNoFaktur() {
+        const uniqueId = Date.now().toString().slice(-6);
+        noFakturAktif = `SK-${uniqueId}`;
+        document.getElementById('lblFaktur').innerText = noFakturAktif;
+        const d = new Date();
+        document.getElementById('lblTanggal').innerText = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    }
+
+    async function verifikasiSesi() {
+        const { data: sessionData } = await _supabase.auth.getSession();
+        if (!sessionData.session) return window.location.replace("index.html");
+        const { data: profile } = await _supabase.from('profiles').select('toko_id, nama_lengkap').eq('id', sessionData.session.user.id).single();
+        tokoIdGlobal = profile.toko_id;
+        namaKasirGlobal = profile.nama_lengkap.split(' ')[0];
+        
+        const { data: toko } = await _supabase.from('toko').select('*').eq('id', tokoIdGlobal).single();
+        namaTokoGlobal = toko.nama_toko;
+        alamatTokoGlobal = toko.alamat || '-';
+
+        document.getElementById('txtNamaTokoTop').innerText = namaTokoGlobal;
+        document.getElementById('lblTokoBon').innerText = namaTokoGlobal; 
+        document.getElementById('lblAlamatBon').innerText = alamatTokoGlobal;
+        if(toko.warna_tema) document.documentElement.style.setProperty('--p-color', toko.warna_tema);
+        if(toko.logo_url) document.getElementById('logoTopbar').innerHTML = `<img src="${toko.logo_url}" style="width:100%;height:100%;object-fit:contain;">`;
+        
+        document.getElementById('txtNamaUser').innerText = namaKasirGlobal;
+        document.getElementById('lblPenerima').innerText = namaKasirGlobal;
+        
+        buatNoFaktur();
+        await muatDataBahanBaku();
+        updateKeteranganInfo();
+        document.getElementById('loader').style.display = 'none';
+    }
+
+    async function muatDataBahanBaku() {
+        // Ambil data barang yang status/kategori/jenisnya adalah 'BB' atau 'Bahan Baku'
+        const { data: barang, error } = await _supabase
+            .from('barang')
+            .select('*')
+            .eq('toko_id', tokoIdGlobal)
+            .order('nama_barang');
+
+        if (error) {
+            console.error("Gagal memuat barang:", error);
+            return;
+        }
+
+        // Filter hanya yang berstatus BB atau Bahan Baku (Case-insensitive)
+        listBarangBaku = (barang || []).filter(b => {
+            const status = (b.status || b.kategori || b.jenis || '').toString().trim().toUpperCase();
+            return status === 'BB' || status === 'BAHAN BAKU';
+        });
+
+        let dropdownHtml = '<option value="">-- Pilih Bahan Baku (BB) --</option>';
+        if (listBarangBaku.length === 0) {
+            dropdownHtml = '<option value="">-- Tidak ada bahan baku dengan status BB --</option>';
+        } else {
+            listBarangBaku.forEach(b => {
+                dropdownHtml += `<option value="${b.id}">${b.nama_barang} (Stok: ${b.stok_sekarang || 0})</option>`;
+            });
+        }
+        document.getElementById('inBarang').innerHTML = dropdownHtml;
+    }
+
+    function updateKeteranganInfo() {
+        const val = document.getElementById('inKategori').value;
+        document.getElementById('lblKetKategori').innerText = val;
+    }
+
+    function tambahKeDaftarKeluar() {
+        const idBarang = document.getElementById('inBarang').value;
+        const selBarang = document.getElementById('inBarang');
+        if (!idBarang) return alert("Pilih bahan baku terlebih dahulu!");
+
+        const brg = listBarangBaku.find(b => b.id === idBarang);
+        const namaBarang = selBarang.options[selBarang.selectedIndex].text.split(' (Stok:')[0];
+        const qty = parseInt(document.getElementById('inQty').value) || 0;
+        const catatan = document.getElementById('inCatatan').value.trim();
+
+        if (qty <= 0) return alert("Jumlah (Qty) keluar harus lebih besar dari 0!");
+        if (qty > (brg.stok_sekarang || 0)) {
+            return alert(`Stok tidak mencukupi! Stok saat ini untuk "${namaBarang}" hanya tersisa ${brg.stok_sekarang || 0}.`);
+        }
+
+        const idx = cartKeluar.findIndex(i => i.id_barang === idBarang);
+        if (idx !== -1) {
+            let totalBaru = cartKeluar[idx].qty + qty;
+            if (totalBaru > (brg.stok_sekarang || 0)) {
+                return alert("Total Qty melebihi stok gudang saat ini!");
+            }
+            cartKeluar[idx].qty = totalBaru;
+            if (catatan) cartKeluar[idx].catatan = catatan;
+        } else {
+            cartKeluar.push({
+                id_barang: idBarang,
+                nama: namaBarang,
+                qty: qty,
+                catatan: catatan
+            });
+        }
+
+        document.getElementById('inQty').value = '1';
+        document.getElementById('inCatatan').value = '';
+        renderBon();
+        tutupModalFormKeluar();
+    }
+
+    function renderBon() {
+        let html = '';
+        cartKeluar.forEach((c, idx) => {
+            html += `<tr>
+                <td><strong>${c.qty}</strong></td>
+                <td>${c.nama}${c.catatan ? '<br><small style="color:var(--text-muted);">(' + c.catatan + ')</small>' : ''}</td>
+                <td style="text-align:center;">
+                    <button class="btn-icon" onclick="hapusItem(${idx})" title="Hapus">❌</button>
+                </td>
+            </tr>`;
+        });
+        document.getElementById('tbKeluar').innerHTML = html || '<tr><td colspan="3" style="color:#aaa; text-align:center;">Belum ada item ditambahkan</td></tr>';
+        document.getElementById('totItemKeluar').innerText = `${cartKeluar.length} Jenis`;
+    }
+
+    function hapusItem(index) {
+        cartKeluar.splice(index, 1);
+        renderBon();
+    }
+
+    function validasiSimpan() {
+        if (cartKeluar.length === 0) return alert("Daftar pengeluaran masih kosong!");
+        if (confirm("Yakin ingin menyimpan data ini? Stok bahan baku gudang akan otomatis terpotong.")) {
+            eksekusiSimpan();
+        }
+    }
+
+    async function eksekusiSimpan() {
+        const btn = document.getElementById('btnSimpan');
+        btn.disabled = true; btn.innerText = "MENYIMPAN & MEMOTONG STOK...";
+
+        try {
+            const kategoriVal = document.getElementById('inKategori').value;
+            const tanggalHariIni = new Date().toISOString();
+
+            for (const item of cartKeluar) {
+                // 1. Ambil stok terbaru real-time dari database untuk keamanan
+                const { data: brg } = await _supabase.from('barang').select('stok_sekarang').eq('id', item.id_barang).single();
+                let stokLama = Number(brg?.stok_sekarang || 0);
+                let stokBaru = stokLama - item.qty;
+
+                // 2. Update stok barang di tabel master barang
+                const { error: errUpdate } = await _supabase.from('barang')
+                    .update({ stok_sekarang: stokBaru })
+                    .eq('id', item.id_barang);
+                if (errUpdate) throw new Error("Gagal update stok: " + errUpdate.message);
+
+                // 3. MASUKKAN DATA KE TABEL STOK_KELUAR_BAHAN (YANG ADA DI GAMBAR)
+                const { error: errInsert } = await _supabase.from('stok_keluar_bahan').insert([{
+                    toko_id: tokoIdGlobal,
+                    barang_id: item.id_barang,
+                    nama_barang: item.nama,
+                    qty: item.qty,
+                    kategori: kategoriVal,
+                    catatan: item.catatan || null,
+                    tanggal: tanggalHariIni
+                }]);
+                if (errInsert) throw new Error("Gagal mencatat riwayat keluar bahan: " + errInsert.message);
+            }
+
+            alert("✅ Data pengeluaran bahan baku berhasil disimpan dan tercatat di riwayat!");
+            cartKeluar = [];
+            buatNoFaktur();
+            renderBon();
+            await muatDataBahanBaku(); // Refresh list dropdown stok
+        } catch (e) {
+            console.error(e);
+            alert("❌ Terjadi kesalahan: " + e.message);
+        } finally {
+            btn.disabled = false; btn.innerText = "Simpan & Kurangi Stok";
+        }
+    }
+
+
+    async function prosesLogout() { await _supabase.auth.signOut(); window.location.replace("index.html"); }
+    verifikasiSesi();
+	// Fungsi untuk mengubah status UI Jaringan
+function updateNetworkStatus() {
+    const statusContainer = document.getElementById('networkStatus');
+    const statusText = document.getElementById('networkText');
+    
+    if (navigator.onLine) {
+        // Jika terhubung internet
+        statusContainer.classList.remove('offline');
+        statusContainer.classList.add('online');
+        statusText.innerText = 'Online';
+    } else {
+        // Jika terputus internet
+        statusContainer.classList.remove('online');
+        statusContainer.classList.add('offline');
+        statusText.innerText = 'Offline';
+    }
+}
+
+// Cek pertama kali saat web dibuka
+window.addEventListener('load', updateNetworkStatus);
+
+// Cek otomatis saat koneksi berubah di tengah jalan
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+</script>
+<script src="app-nav.js"></script>
+</body>
+</html>

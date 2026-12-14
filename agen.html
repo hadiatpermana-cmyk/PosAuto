@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Agen & Supplier - PosApp</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="tailwind.css">
+    <style>
+        :root { --bg-main: #f8f9fa; --bg-card: #ffffff; --text-main: #2d3436; --text-muted: #888888; --border-line: #e0e0e0; --p-color: #334155; --blue: #1ba0e2; --red: #f05050; --green: #27c24c; --sidebar-width: 250px; --topbar-height: 60px; }
+        [data-theme="dark"] { --bg-main: #121212; --bg-card: #1e1e1e; --text-main: #f1f2f6; --text-muted: #aaaaaa; --border-line: #333333; }
+        body { font-family: 'Roboto Condensed', sans-serif; margin: 0; background: var(--bg-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; color: var(--text-main); }
+        .topbar { height: var(--topbar-height); background: var(--bg-card); padding: 0 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 1000; flex-shrink: 0; border-bottom: 3px solid var(--p-color); }
+        .topbar-left, .topbar-right { display: flex; align-items: center; gap: 15px; }
+        .topbar-user { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .menu-toggle { background: var(--bg-main); border: 1px solid var(--border-line); font-size: 20px; cursor: pointer; color: var(--text-main); border-radius: 5px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+        .store-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; text-decoration: none; }
+        .store-logo { width: 35px; height: 35px; background: var(--bg-main); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; }
+        .store-info h3 { margin: 0; font-size: 16px; color: var(--p-color); }
+        .store-info p { margin: 0; font-size: 12px; color: var(--text-muted); text-transform: capitalize; }
+        .btn-theme { background: none; border: none; font-size: 20px; cursor: pointer; }
+        .btn-logout { background: none; border: none; color: var(--red); cursor: pointer; font-weight: bold; font-size: 13px; text-decoration: underline; }
+        .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+        .sidebar { width: var(--sidebar-width); background: var(--bg-card); border-right: 1px solid var(--border-line); display: flex; flex-direction: column; overflow-y: auto; transition: width 0.3s; }
+        .sidebar.collapsed { width: 0; border: none; }
+        .nav-menu { padding: 15px 0; width: var(--sidebar-width); }
+        .nav-item { padding: 12px 20px; display: block; color: var(--text-main); text-decoration: none; font-size: 15px; border-bottom: 1px solid var(--border-line); font-weight: bold; }
+        .nav-item:hover, .nav-item.active { background: var(--bg-main); color: var(--p-color); border-right: 4px solid var(--p-color); }
+        
+        .content-area { padding: 25px; overflow-y: auto; flex: 1; position: relative; display: flex; flex-direction: column; box-sizing: border-box; }
+        #loader { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-main); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 999; color: var(--text-muted); }
+        
+        .card { background: var(--bg-card); border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border: 1px solid var(--border-line); display: flex; flex-direction: column; flex: 1; overflow: hidden; box-sizing: border-box; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; flex-shrink: 0; }
+        
+        /* Wrapper tabel dengan tinggi fleksibel agar header bisa di-freeze */
+        .table-wrapper { flex: 1; overflow-y: auto; border: 1px solid var(--border-line); border-radius: 6px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-line); color: var(--text-main); background: var(--bg-card); }
+        
+        /* Freeze Header Tabel */
+        th { position: sticky; top: 0; z-index: 10; background: var(--bg-main); font-weight: bold; text-transform: uppercase; font-size: 12px; color: var(--text-muted); box-shadow: inset 0 -1px 0 var(--border-line); }
+
+        .btn-action { padding: 8px 15px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; font-family: inherit; }
+        .btn-icon { background: transparent; color: var(--p-color); font-size: 18px; border: none; cursor: pointer; transition: transform 0.2s; padding: 5px; border-radius: 5px; }
+        .btn-icon:hover { background: var(--bg-main); transform: scale(1.1); }
+        .filter-select { padding: 8px 12px; border: 1px solid var(--border-line); border-radius: 6px; background: var(--bg-main); color: var(--text-main); font-weight: bold; font-family: inherit; }
+        
+        /* Link Kembali Berwarna Hijau */
+        .link-kembali { color: var(--green); text-decoration: none; font-weight: bold; font-size: 14px; display: inline-flex; align-items: center; gap: 5px; }
+        .link-kembali:hover { text-decoration: underline; }
+
+        .modal { display: none; position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; padding: 12px; box-sizing: border-box; overflow-y: auto; background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { background: var(--bg-card); padding: 25px; border-radius: 12px; width: 90%; max-width: 450px; max-height: calc(100% - 24px); overflow-y: auto; box-sizing: border-box; border: 1px solid var(--border-line); position: relative; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .modal-header h3 { margin: 0; }
+        .btn-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); font-weight: bold; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; color: var(--text-muted); text-transform: uppercase; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid var(--border-line); border-radius: 6px; background: var(--bg-main); color: var(--text-main); box-sizing: border-box; }
+        .badge-tipe { padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 11px; text-transform: uppercase; }
+        .bg-agen { background: rgba(27, 160, 226, 0.1); color: var(--blue); border: 1px solid var(--blue); }
+        .bg-supplier { background: rgba(39, 194, 76, 0.1); color: var(--green); border: 1px solid var(--green); }
+        .bg-motoris { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid #f59e0b; }
+        .agen-name-button { padding:0; border:0; border-radius:0; background:transparent; color:var(--p-color); font:inherit; font-weight:700; text-align:left; text-decoration:underline; cursor:pointer; }
+        .agen-detail-grid { display:grid; gap:10px; margin:16px 0; text-align:left; }
+        .agen-detail-item { padding:10px 12px; border:1px solid var(--border-line); border-radius:8px; }
+        .agen-detail-item span { display:block; margin-bottom:4px; color:var(--text-muted); font-size:11px; font-weight:700; text-transform:uppercase; }
+        .agen-detail-item strong { display:block; overflow-wrap:anywhere; color:var(--text-main); font-size:14px; }
+	/* --- GAYA INDIKATOR JARINGAN --- */
+.network-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 15px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #f1f5f9; /* Background tipis agar terlihat */
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.network-status .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Jika Online (Konek) */
+.network-status.online .dot {
+    background-color: #10b981; /* Hijau */
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: pulse-green 1.5s infinite;
+}
+.network-status.online .status-text {
+    color: #10b981;
+}
+
+/* Jika Offline (Error) */
+.network-status.offline .dot {
+    background-color: #ef4444; /* Merah */
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+    animation: pulse-red 1.5s infinite;
+}
+.network-status.offline .status-text {
+    color: #ef4444;
+}
+
+/* Animasi Denyut Hijau */
+@keyframes pulse-green {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* Animasi Denyut Merah */
+@keyframes pulse-red {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+@media (max-width: 600px) {
+    :root { --topbar-height: 104px; }
+    body { height: 100vh; height: 100dvh; }
+    .topbar {
+        height: auto;
+        min-height: var(--topbar-height);
+        padding: 8px 12px;
+        box-sizing: border-box;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .topbar-left, .topbar-right {
+        flex: 1 1 100%;
+        min-width: 0;
+        gap: 8px;
+    }
+    .topbar-left { justify-content: flex-start; }
+    .topbar-right { justify-content: space-between; margin: 0; }
+    .store-brand, .store-info { min-width: 0; }
+    .topbar .store-info p { display: block !important; }
+    .topbar-right .topbar-user #txtNamaUser { display: inline !important; }
+    .store-info h3 {
+        max-width: min(52vw, 220px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .network-status { margin-right: 0; padding: 6px 9px; }
+    #tabelAgen .agen-desktop-only { display: none; }
+    #tabelAgen { width: 100%; table-layout: fixed; }
+    #tabelAgen th:nth-child(1), #tabelAgen td:nth-child(1) { width: 65%; }
+    #tabelAgen th:nth-child(2), #tabelAgen td:nth-child(2) { width: 35%; }
+    .content-area { min-width: 0; padding: 12px; }
+    .modal { padding: 12px; }
+    .modal-content {
+        width: 100%;
+        max-width: 450px;
+        max-height: calc(100dvh - 24px);
+        padding: 18px;
+    }
+    .modal-header { gap: 10px; }
+    .modal-header h3 { min-width: 0; font-size: 20px; }
+    .form-group { margin-bottom: 12px; }
+    .modal-content > div[style*="display: flex"] {
+        flex-wrap: wrap;
+    }
+    .modal-content .btn-action { min-width: 0; }
+}
+	</style>
+    <link rel="stylesheet" href="gloss.css">
+</head>
+<body>
+
+<div class="topbar">
+    <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <a href="dashboard.html" class="store-brand">
+            <div class="store-logo" id="logoTopbar">🏪</div>
+            <div class="store-info"><h3 id="txtNamaTokoTop">Memuat...</h3><p>Admin</p></div>
+        </a>
+    </div>
+    <div class="topbar-right">
+        
+        <!-- TAMBAHAN INDIKATOR JARINGAN DI SINI -->
+        <div class="network-status" id="networkStatus">
+            <span class="dot"></span>
+            <span class="status-text" id="networkText">Online</span>
+        </div>
+        
+        <button class="btn-theme" id="btnThemeToggle" onclick="toggleTheme()">🌙</button>
+        <span class="topbar-user"><span id="txtNamaUser">User</span></span>
+        <button class="btn-logout" onclick="prosesLogout()">Keluar</button>
+    </div>
+</div>
+
+<div class="main-container">
+    <div class="sidebar collapsed" id="sidebar">
+        <div class="nav-menu">
+            <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+             <a href="agen.html" class="nav-item active">👥 Master Agen & Supplier</a>
+             <a href="barang.html" class="nav-item">📦 Master Barang</a>
+             <a href="harga_agen.html" class="nav-item">🏷️ Setting Harga Khusus</a>
+             <a href="stok_masuk.html" class="nav-item">📥 Stok Masuk</a>
+            <a href="stok_keluar.html" class="nav-item">📤 Stok Keluar Bahan</a>
+             <a href="pos_kasir.html" class="nav-item">🛒 POS Kasir</a>
+             <a href="laporan.html" class="nav-item">📈 Pusat Laporan</a>
+             <a href="buku_kas.html" class="nav-item">📖 Buku Kas</a>
+             <a href="payroll.html" class="nav-item">💵 Payroll & Produksi</a>
+              <a href="kontrol_bon_supplier.html" class="nav-item">📉 Kontrol Bon Supplier</a>
+             <a href="pengaturan.html" class="nav-item">⚙️ Pengaturan Toko</a>
+        </div>
+    </div>
+
+    <div class="content-area">
+        <div id="loader"><h2 style="margin:0;">⏳ Menyiapkan Data...</h2></div>
+        
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h3>Daftar Kontak (Agen & Supplier)</h3>
+                    <!-- Link Kembali Berwarna Hijau di Bawah Judul/Tombol Tambah -->
+                    <a href="dashboard.html" class="link-kembali" style="margin-top: 5px;">← Kembali ke Dashboard</a>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <select id="filterTipe" class="filter-select" onchange="muatAgen()">
+                        <option value="">-- Semua Tipe --</option>
+                        <option value="Agen">Grosir / Agen</option>
+                        <option value="Supplier">Pemasok / Supplier</option>
+                        <option value="Motoris">Motoris</option>
+						<option value="Umum">Pelanggan Umum</option>
+                    </select>
+                    <button class="btn-action" style="background:var(--p-color); color:white;" onclick="bukaModal()">+ Tambah Kontak</button>
+                </div>
+            </div>
+            
+            <!-- Wrapper untuk Freeze Header Tabel saat Di-scroll -->
+            <div class="table-wrapper">
+                <table id="tabelAgen">
+                    <thead>
+                        <tr>
+                            <th>Nama Kontak</th>
+                            <th>Tipe</th>
+                            <th class="agen-desktop-only">No. HP / WA</th>
+                            <th class="agen-desktop-only">Alamat Lengkap</th>
+                            <th class="agen-desktop-only" style="text-align: center;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="isiTabelAgen">
+                        <tr><td colspan="5" style="text-align:center;">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pilihan Aksi (Edit / Hapus) -->
+<div id="modalAksi" class="modal">
+    <div class="modal-content" style="max-width: 320px; text-align: center;">
+        <h3 style="margin-top: 0; margin-bottom: 5px; color: var(--p-color);">Pilihan Aksi</h3>
+        <p id="txtNamaKontakAksi" style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px; font-weight: bold;"></p>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            <button class="btn-action" style="background:var(--blue); color:white; padding: 12px;" onclick="pilihAksiEdit()">✏️ Edit Data</button>
+            <button class="btn-action" style="background:var(--red); color:white; padding: 12px;" onclick="pilihAksiHapus()">🗑️ Hapus Data</button>
+            <button class="btn-action" style="background:var(--bg-main); color:var(--text-main); border: 1px solid var(--border-line); padding: 12px;" onclick="tutupModalAksi()">Batal</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalDetailAgen" class="modal" role="dialog" aria-modal="true" aria-labelledby="detailNamaAgen">
+    <div class="modal-content" style="max-width: 420px;">
+        <div class="modal-header">
+            <h3 id="detailNamaAgen">Detail Kontak</h3>
+            <button class="btn-close" type="button" onclick="tutupDetailAgen()" aria-label="Tutup detail">✕</button>
+        </div>
+        <div id="detailAgenGrid" class="agen-detail-grid"></div>
+        <div style="display:flex; gap:10px;">
+            <button class="btn-action" style="background:var(--bg-main); color:var(--text-main); border:1px solid var(--border-line); flex:1;" type="button" onclick="tutupDetailAgen()">Tutup</button>
+            <button class="btn-action" style="background:var(--blue); color:white; flex:1;" type="button" onclick="editDetailAgen()">✏️ Edit</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Form Input / Edit Kontak -->
+<div id="modalAgen" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Input Kontak Baru</h3>
+            <button class="btn-close" onclick="tutupModal()">✕</button>
+        </div>
+        <div class="form-group"><label>Nama Lengkap / Toko *</label><input type="text" id="inNama" placeholder="Contoh: Budi Santoso"></div>
+        <div class="form-group"><label>Tipe Kontak *</label>
+            <select id="inTipe">
+			<option value="Agen">Grosir / Agen</option>
+			<option value="Supplier">Pemasok / Supplier</option>
+			<option value="Motoris">Motoris</option>
+			<option value="Umum">Pelanggan Umum</option></select>
+        </div>
+        <div class="form-group"><label>Nomor HP / WhatsApp</label><input type="text" id="inHp" placeholder="08123456789"></div>
+        <div class="form-group"><label>Alamat Lengkap</label><textarea id="inAlamat" rows="3"></textarea></div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn-action" style="background:var(--text-muted); color:white; flex: 1;" onclick="tutupModal()">Tutup</button>
+            <button class="btn-action" style="background:var(--green); color:white; flex: 1;" id="btnSimpan" onclick="simpanAgen()">Simpan Data</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SB_URL = window.APP_CONFIG.url;
+    const SB_KEY = window.APP_CONFIG.key;
+    const _supabase = supabase.createClient(SB_URL, SB_KEY);
+    
+    let editId = null; 
+    let tokoIdGlobal = null;
+    let listAgenCache = [];
+    let selectedAksiId = null;
+    let selectedDetailAgenId = null;
+
+    function initTheme() { if (localStorage.getItem('themeMode') === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); document.getElementById('btnThemeToggle').innerText = '☀️'; } }
+    function toggleTheme() { let t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); localStorage.setItem('themeMode', t); document.getElementById('btnThemeToggle').innerText = t === 'dark' ? '☀️' : '🌙'; }
+    initTheme(); 
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+
+    function bukaModal() { 
+        editId = null; 
+        document.getElementById('modalTitle').innerText = 'Input Kontak Baru'; 
+        document.getElementById('inNama').value = ''; 
+        document.getElementById('inTipe').value = 'Agen'; 
+        document.getElementById('inHp').value = ''; 
+        document.getElementById('inAlamat').value = ''; 
+        document.getElementById('modalAgen').style.display = 'flex'; 
+    }
+    function tutupModal() { document.getElementById('modalAgen').style.display = 'none'; muatAgen(); }
+
+    function bukaModalAksi(id) {
+        selectedAksiId = id;
+        const ag = listAgenCache.find(a => a.id === id);
+        document.getElementById('txtNamaKontakAksi').innerText = ag ? ag.nama_agen : 'Kontak';
+        document.getElementById('modalAksi').style.display = 'flex';
+    }
+    function tutupModalAksi() {
+        selectedAksiId = null;
+        document.getElementById('modalAksi').style.display = 'none';
+    }
+    function bukaDetailAgen(id) {
+        const agen = listAgenCache.find(item => String(item.id) === String(id));
+        if (!agen) return;
+        selectedDetailAgenId = agen.id;
+        document.getElementById('detailNamaAgen').textContent = agen.nama_agen || 'Kontak';
+        const fields = [
+            ['Tipe kontak', agen.tipe_agen || 'Agen'],
+            ['Nomor HP / WhatsApp', agen.no_hp || '-'],
+            ['Alamat lengkap', agen.alamat || '-']
+        ];
+        const container = document.getElementById('detailAgenGrid');
+        container.replaceChildren();
+        fields.forEach(([label, value]) => {
+            const item = document.createElement('div');
+            item.className = 'agen-detail-item';
+            const labelElement = document.createElement('span');
+            labelElement.textContent = label;
+            const valueElement = document.createElement('strong');
+            valueElement.textContent = value;
+            item.append(labelElement, valueElement);
+            container.appendChild(item);
+        });
+        document.getElementById('modalDetailAgen').style.display = 'flex';
+    }
+    function tutupDetailAgen() {
+        selectedDetailAgenId = null;
+        document.getElementById('modalDetailAgen').style.display = 'none';
+    }
+    async function editDetailAgen() {
+        const id = selectedDetailAgenId;
+        tutupDetailAgen();
+        if (id) await editAgen(id);
+    }
+    function pilihAksiEdit() {
+        if (selectedAksiId) editAgen(selectedAksiId);
+        tutupModalAksi();
+    }
+    function pilihAksiHapus() {
+        if (selectedAksiId) hapusAgen(selectedAksiId);
+        tutupModalAksi();
+    }
+
+    async function verifikasiSesi() {
+        const { data: sessionData } = await _supabase.auth.getSession();
+        if (!sessionData.session) return window.location.replace("index.html");
+        const { data: profile } = await _supabase.from('profiles').select('toko_id, nama_lengkap').eq('id', sessionData.session.user.id).single();
+        tokoIdGlobal = profile.toko_id;
+        const { data: toko } = await _supabase.from('toko').select('*').eq('id', tokoIdGlobal).single();
+        
+        document.getElementById('txtNamaTokoTop').innerText = toko.nama_toko;
+        if(toko.warna_tema) document.documentElement.style.setProperty('--p-color', toko.warna_tema);
+        if(toko.logo_url) document.getElementById('logoTopbar').innerHTML = `<img src="${toko.logo_url}" style="width:100%;height:100%;object-fit:contain;">`;
+        document.getElementById('txtNamaUser').innerText = profile.nama_lengkap.split(' ')[0];
+        document.getElementById('loader').style.display = 'none';
+        muatAgen();
+    }
+
+    async function muatAgen() {
+        const filterTipe = document.getElementById('filterTipe').value;
+        let query = _supabase.from('agen').select('*').eq('toko_id', tokoIdGlobal);
+
+        if (filterTipe) {
+            query = query.eq('tipe_agen', filterTipe);
+        }
+
+        const { data } = await query.order('created_at', { ascending: false });
+        listAgenCache = data || [];
+        
+        const tbody = document.getElementById('isiTabelAgen');
+        if(!data || data.length === 0) {
+            const colspan = window.matchMedia('(max-width: 600px)').matches ? 2 : 5;
+            tbody.innerHTML = `<tr><td colspan="${colspan}" style="text-align:center;">Belum ada data kontak.</td></tr>`;
+            return;
+        }
+        
+        tbody.innerHTML = data.map(a => {
+            let badgeClass = '';
+if(a.tipe_agen === 'Agen') badgeClass = 'bg-agen';
+else if(a.tipe_agen === 'Supplier') badgeClass = 'bg-supplier';
+else if(a.tipe_agen === 'Motoris') badgeClass = 'bg-motoris'; // Kelas baru untuk Motoris
+            return `<tr>
+                <td><button class="agen-name-button" type="button" onclick="bukaDetailAgen('${a.id}')">${a.nama_agen || 'Kontak'}</button></td>
+                <td><span class="badge-tipe ${badgeClass}">${a.tipe_agen || 'Agen'}</span></td>
+                <td class="agen-desktop-only">${a.no_hp || '-'}</td>
+                <td class="agen-desktop-only">${a.alamat || '-'}</td>
+                <td class="agen-desktop-only" style="text-align: center;">
+                    <button class="btn-icon" onclick="bukaModalAksi('${a.id}')" title="Opsi Aksi">✏️</button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    async function editAgen(id) {
+        const { data } = await _supabase.from('agen').select('*').eq('id', id).single();
+        editId = data.id; 
+        document.getElementById('modalTitle').innerText = 'Edit Data Kontak'; 
+        document.getElementById('inNama').value = data.nama_agen; 
+        document.getElementById('inTipe').value = data.tipe_agen || 'Agen'; 
+        document.getElementById('inHp').value = data.no_hp || ''; 
+        document.getElementById('inAlamat').value = data.alamat || ''; 
+        document.getElementById('modalAgen').style.display = 'flex';
+    }
+
+    async function simpanAgen() {
+        const btn = document.getElementById('btnSimpan'); 
+        const nama = document.getElementById('inNama').value.trim();
+        const tipeVal = document.getElementById('inTipe').value;
+        if (!nama) return alert("Nama agen/toko wajib diisi!");
+        
+        btn.disabled = true; btn.innerText = "Menyimpan...";
+        try {
+            const customId = "AGN-" + Math.floor(10000 + Math.random() * 90000);
+
+            const payload = { 
+                id: customId, 
+                toko_id: tokoIdGlobal, 
+                nama_agen: nama, 
+                tipe_agen: tipeVal, 
+                no_hp: document.getElementById('inHp').value.trim(), 
+                alamat: document.getElementById('inAlamat').value.trim() 
+            };
+            
+            let res;
+            if (editId) {
+                delete payload.id; 
+                res = await _supabase.from('agen').update(payload).eq('id', editId);
+            } else {
+                res = await _supabase.from('agen').insert([payload]);
+            }
+            
+            if (res.error) throw res.error;
+
+            document.getElementById('inNama').value = '';
+            document.getElementById('inHp').value = '';
+            document.getElementById('inAlamat').value = '';
+            editId = null;
+            document.getElementById('modalTitle').innerText = 'Input Kontak Baru';
+            
+            muatAgen();
+            alert("Berhasil disimpan!");
+        } catch (e) { 
+            alert("Gagal menyimpan: " + e.message); 
+        } finally { 
+            btn.disabled = false; 
+            btn.innerText = "Simpan Data"; 
+        }
+    }
+
+    async function hapusAgen(id) { 
+        if(confirm("Yakin ingin menghapus kontak ini?")) { 
+            await _supabase.from('agen').delete().eq('id', id); 
+            muatAgen(); 
+        } 
+    }
+
+    async function prosesLogout() { await _supabase.auth.signOut(); window.location.replace("index.html"); }
+    verifikasiSesi();
+	// Fungsi untuk mengubah status UI Jaringan
+function updateNetworkStatus() {
+    const statusContainer = document.getElementById('networkStatus');
+    const statusText = document.getElementById('networkText');
+    
+    if (navigator.onLine) {
+        // Jika terhubung internet
+        statusContainer.classList.remove('offline');
+        statusContainer.classList.add('online');
+        statusText.innerText = 'Online';
+    } else {
+        // Jika terputus internet
+        statusContainer.classList.remove('online');
+        statusContainer.classList.add('offline');
+        statusText.innerText = 'Offline';
+    }
+}
+
+// Cek pertama kali saat web dibuka
+window.addEventListener('load', updateNetworkStatus);
+
+// Cek otomatis saat koneksi berubah di tengah jalan
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+</script>
+<script src="app-nav.js"></script>
+</body>
+</html>

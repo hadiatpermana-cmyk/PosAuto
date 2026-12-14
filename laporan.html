@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pusat Laporan Keuangan</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Courier+Prime&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-main: #f8f9fa; --bg-card: #ffffff; --text-main: #2d3436; --text-muted: #888888; --border-line: #e0e0e0; --p-color: #334155; --blue: #1ba0e2; --red: #f05050; --green: #27c24c; --orange: #ea580c; --sidebar-width: 250px; --topbar-height: 60px; }
+        [data-theme="dark"] { --bg-main: #121212; --bg-card: #1e1e1e; --text-main: #f1f2f6; --text-muted: #aaaaaa; --border-line: #333333; }
+        body { font-family: 'Roboto Condensed', sans-serif; margin: 0; background: var(--bg-main); display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; color: var(--text-main); }
+        .topbar { height: var(--topbar-height); background: var(--bg-card); padding: 0 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-bottom: 3px solid var(--p-color); z-index: 1000; flex-shrink: 0; }
+        .topbar-left, .topbar-right { display: flex; align-items: center; gap: 15px; }
+        .topbar-user { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .menu-toggle { background: var(--bg-main); border: 1px solid var(--border-line); font-size: 20px; cursor: pointer; color: var(--text-main); border-radius: 5px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .store-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; text-decoration: none; min-width: 0; }
+        .store-logo { width: 35px; height: 35px; background: var(--bg-main); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; }
+        .store-info { min-width: 0; }
+        .store-info h3 { margin: 0; font-size: 16px; color: var(--p-color); }
+        .store-info p { margin: 0; font-size: 12px; color: var(--text-muted); }
+        .btn-theme { background: none; border: none; font-size: 20px; cursor: pointer; }
+        .btn-logout { background: none; border: none; color: var(--red); cursor: pointer; font-weight: bold; font-size: 13px; text-decoration: underline; }
+        
+        .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+        .sidebar { width: var(--sidebar-width); background: var(--bg-card); border-right: 1px solid var(--border-line); display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; z-index: 900; transition: width 0.3s; }
+        .sidebar.collapsed { width: 0; border: none; }
+        .nav-menu { padding: 15px 0; width: var(--sidebar-width); }
+        .nav-item { padding: 12px 20px; display: block; color: var(--text-main); text-decoration: none; font-size: 15px; border-bottom: 1px solid var(--border-line); font-weight: bold; white-space: nowrap; }
+        .nav-item:hover, .nav-item.active { background: var(--bg-main); color: var(--p-color); border-right: 4px solid var(--p-color); }
+
+        .content-area { padding: 20px; flex: 1; min-width: 0; overflow-y: auto; box-sizing: border-box; }
+        .card { background: var(--bg-card); padding: 20px; border-radius: 12px; border: 1px solid var(--border-line); width: 100%; max-width: 1050px; margin: 0 auto; box-sizing: border-box; }
+        .card > h3 { margin-top: 0; color: var(--p-color); border-bottom: 2px solid var(--p-color); padding-bottom: 10px; }
+        .filter-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 20px; background: var(--bg-main); padding: 15px; border-radius: 6px; border: 1px solid var(--border-line); }
+        .form-group { min-width: 0; }
+        label { display: block; font-weight: bold; font-size: 12px; margin-bottom: 5px; text-transform: uppercase; color: var(--text-muted); }
+        select, input { width: 100%; padding: 8px; border: 1px solid var(--border-line); border-radius: 6px; box-sizing: border-box; font-family: inherit; background: var(--bg-main); color: var(--text-main); font-weight: bold; }
+        .summary-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .sum-card { background: var(--bg-main); padding: 15px; border-radius: 6px; border-left: 4px solid var(--p-color); border: 1px solid var(--border-line); }
+        .sum-card h4 { margin: 0 0 5px 0; font-size: 13px; color: var(--text-muted); text-transform: uppercase; }
+        .sum-card div { font-size: 18px; font-weight: bold; color: var(--text-main); overflow-wrap: anywhere; }
+        #areaTabelContent { width: 100%; min-width: 0; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+        th, td { border: 1px solid var(--border-line); padding: 8px; text-align: left; }
+        th { background: var(--p-color); color: white; }
+        .tabs { display: flex; gap: 5px; margin-bottom: 15px; border-bottom: 2px solid var(--border-line); padding-bottom: 5px; flex-wrap: wrap; }
+        .tab-btn { background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border-line); padding: 8px 12px; border-radius: 6px 6px 0 0; cursor: pointer; font-weight: bold; font-size: 13px; }
+        .tab-btn.active { background: var(--p-color); color: white; border-color: var(--p-color); }
+        .link-nota { color: var(--blue); cursor: pointer; text-decoration: underline; font-weight: bold; }
+        .invoice-link { padding: 0; border: 0; background: none; font: inherit; }
+        .struk-digital { width: 400px; max-width: 100%; margin: 0 auto; padding: 25px; box-sizing: border-box; background: #fff; color: #000; font: 14px/1.4 'Courier New', Courier, monospace; border: 1px solid #ccc; }
+        .struk-digital .garis { border-top: 1px dashed #000; margin: 8px 0; }
+        .struk-digital .garis-tebal { border-top: 2px dashed #000; margin: 8px 0; }
+        .struk-digital .flex-row { display: flex; justify-content: space-between; gap: 8px; }
+        .struk-digital-image { display: block; width: min(400px, 100%); height: auto; margin: 0 auto; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+        .badge-safe { background: #dcfce7; color: #166534; }
+        .badge-warning { background: #fef9c3; color: #854d0e; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+        .modal { display: none; position: fixed; z-index: 2000; inset: 0; width: 100%; height: 100%; height: 100dvh; padding: 16px; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; box-sizing: border-box; }
+        .modal-content { background: var(--bg-card); color: var(--text-main); padding: 20px; border-radius: 8px; width: min(1150px, 100%); font-family: 'Courier Prime', monospace; border: 1px dashed var(--border-line); max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; }
+        .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+        .modal-title { min-width: 0; text-align: center; font-weight: bold; font-size: 16px; overflow-wrap: anywhere; }
+        .modal-close { flex: 0 0 auto; border: 0; padding: 4px; background: transparent; color: var(--red); font: inherit; font-weight: bold; cursor: pointer; }
+        .modal-detail-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+        #detailNotaContent { min-width: 820px; font-size: 12px; line-height: 1.5; }
+        .network-status { display: inline-flex; align-items: center; gap: 8px; margin-right: 15px; padding: 6px 12px; border-radius: 20px; background: #f1f5f9; font-size: 13px; font-weight: 800; }
+        .network-status .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .network-status.online .dot { background-color: #10b981; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); animation: pulse-green 1.5s infinite; }
+        .network-status.online .status-text { color: #10b981; }
+        .network-status.offline .dot { background-color: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); animation: pulse-red 1.5s infinite; }
+        .network-status.offline .status-text { color: #ef4444; }
+        @keyframes pulse-green { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+        @keyframes pulse-red { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        @media (max-width: 600px) {
+            :root { --topbar-height: 104px; }
+            .topbar {
+                height: auto;
+                min-height: var(--topbar-height);
+                padding: 8px 12px;
+                box-sizing: border-box;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .topbar-left, .topbar-right {
+                flex: 1 1 100%;
+                min-width: 0;
+                gap: 8px;
+            }
+            .topbar-left { justify-content: flex-start; }
+            .topbar-right { justify-content: space-between; margin: 0; }
+            .store-info h3 {
+                max-width: min(52vw, 220px);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .network-status { margin-right: 0; padding: 6px 9px; }
+            #networkStatus { display: inline-flex !important; }
+            #networkText { display: inline !important; }
+            .content-area { padding: 12px; }
+            .card { min-width: 0; padding: 14px; }
+            .card > h3 { font-size: 17px; line-height: 1.35; }
+            .filter-section { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; gap: 8px; }
+            .summary-box { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+            .sum-card { min-width: 0; padding: 12px; }
+            .tabs {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding-bottom: 8px;
+                scrollbar-width: thin;
+                overscroll-behavior-x: contain;
+            }
+            .tab-btn { flex: 0 0 auto; white-space: nowrap; }
+            #areaTabelContent table { width: max-content; min-width: 100%; }
+            #areaTabelContent .sales-harian-table th:nth-child(n+3),
+            #areaTabelContent .sales-harian-table td:nth-child(n+3) { display: none; }
+            #areaTabelContent .penerimaan-harian-table th:nth-child(n+3),
+            #areaTabelContent .penerimaan-harian-table td:nth-child(n+3) { display: none; }
+            #areaTabelContent .stock-card-table th:nth-child(2),
+            #areaTabelContent .stock-card-table td:nth-child(2),
+            #areaTabelContent .stock-card-table th:nth-child(3),
+            #areaTabelContent .stock-card-table td:nth-child(3),
+            #areaTabelContent .stock-card-table th:nth-child(4),
+            #areaTabelContent .stock-card-table td:nth-child(4) { display: none; }
+            #detailNotaContent { min-width: 0; }
+            .modal { padding: 10px; }
+            .modal-content {
+                width: 100%;
+                max-height: calc(100dvh - 20px);
+                padding: 14px;
+            }
+            .modal-title { font-size: 14px; }
+            .modal-detail-scroll { margin: 0 -2px; }
+        }
+        @media (max-width: 380px) {
+            .filter-section { grid-template-columns: minmax(0, 1fr); }
+            .topbar-right { gap: 5px; }
+            .topbar-user { font-size: 12px; }
+            .topbar-user > span { display: inline-block; max-width: 56px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+            .btn-logout { font-size: 12px; }
+        }
+	</style>
+    <link rel="stylesheet" href="gloss.css">
+</head>
+<body>
+
+<div class="topbar">
+    <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <a href="dashboard.html" class="store-brand">
+            <div class="store-logo" id="logoTopbar">🏪</div>
+            <div class="store-info"><h3 id="txtNamaTokoTop">Memuat...</h3><p>Admin</p></div>
+        </a>
+    </div>
+    <div class="topbar-right">
+        
+        <div class="network-status" id="networkStatus">
+            <span class="dot"></span>
+            <span class="status-text" id="networkText">Online</span>
+        </div>
+        
+        <button class="btn-theme" id="btnThemeToggle" onclick="toggleTheme()">🌙</button>
+        <span class="topbar-user"><span id="txtNamaUser">User</span></span>
+        <button class="btn-logout" onclick="prosesLogout()">Keluar</button>
+    </div>
+</div>
+
+<div class="main-container">
+    <div class="sidebar collapsed" id="sidebar">
+        <div class="nav-menu">
+            <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+            <a href="agen.html" class="nav-item">👥 Master Agen & Supplier</a>
+            <a href="barang.html" class="nav-item">📦 Master Barang</a>
+            <a href="harga_agen.html" class="nav-item">🏷️ Setting Harga Khusus</a>
+            <a href="stok_masuk.html" class="nav-item">📥 Stok Masuk</a>
+            <a href="pos_kasir.html" class="nav-item">🛒 POS Kasir</a>
+            <a href="laporan.html" class="nav-item active">📈 Pusat Laporan</a>
+            <a href="buku_kas.html" class="nav-item">📖 Buku Kas</a>
+            <a href="pengaturan.html" class="nav-item">⚙️ Pengaturan Toko</a>
+        </div>
+    </div>
+
+    <div class="content-area">
+        <div class="card">
+            <h3>📈 Pusat Laporan Keuangan & Kontrol Retur</h3>
+            
+            <div class="filter-section">
+                <div class="form-group">
+                    <label>Dari Tanggal</label>
+                    <input type="date" id="filterDariTanggal" onchange="renderLaporan()">
+                </div>
+                <div class="form-group">
+                    <label>Sampai Tanggal</label>
+                    <input type="date" id="filterSampaiTanggal" onchange="renderLaporan()">
+                </div>
+                <div class="form-group" id="groupFilterSupplier" style="display:none;">
+                    <label>Filter Supplier</label>
+                    <select id="filterSupplier" onchange="renderLaporan()">
+                        <option value="">-- Semua Supplier --</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('salesHarian', this)">💵 Sales Harian</button>
+                <button class="tab-btn" onclick="switchTab('returKirimAmbil', this)">🔄 Retur & Kontrol</button>
+                <button class="tab-btn" onclick="switchTab('penerimaan', this)">📥 Penerimaan Barang</button>
+                <button class="tab-btn" onclick="switchTab('laporanDriver', this)">🚚 Laporan Driver</button>
+                <button class="tab-btn" onclick="switchTab('kartuStok', this)">📋 Kartu Stok</button>
+                <button class="tab-btn" onclick="switchTab('bahanBaku', this)">⚙️ Monitoring Bahan</button>
+                <button class="tab-btn" onclick="switchTab('labaRugi', this)">💰 Laba Rugi</button>
+            </div>
+
+            <div class="summary-box" id="boxRingkasan">
+                <div class="sum-card"><h4 id="lblSum1">Total Cash (Tunai)</h4><div id="valSum1">Rp 0</div></div>
+                <div class="sum-card" style="border-left-color: #e67e22;"><h4 id="lblSum2">Total Transfer (TRF)</h4><div id="valSum2">Rp 0</div></div>
+                <div class="sum-card" style="border-left-color: #27ae60;"><h4 id="lblSum3">Total Omzet Sales</h4><div id="valSum3">Rp 0</div></div>
+            </div>
+
+            <div id="areaTabelContent"></div>
+        </div>
+    </div>
+</div>
+
+<div id="modalNota" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="tutupModalNota(event)">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title" id="modalTitle">DETAIL NOTA</div>
+            <button class="modal-close" type="button" aria-label="Tutup detail laporan" onclick="tutupModalNota()">✕</button>
+        </div>
+        <hr style="border:1px dashed var(--border-line);">
+        <div class="modal-detail-scroll"><div id="detailNotaContent"></div></div>
+    </div>
+</div>
+
+<script>
+    const SB_URL = window.APP_CONFIG.url;
+    const SB_KEY = window.APP_CONFIG.key;
+    const _supabase = supabase.createClient(SB_URL, SB_KEY);
+    
+    let toko_id = null, activeTab = 'salesHarian';
+    let namaTokoLaporan = 'SBR PUTRA FOOD', alamatTokoLaporan = 'Lembang, Bandung Barat', footerTokoLaporan = '';
+    let rekapHarianAktif = null, rekapHarianList = [], rekapPbAktif = null, rekapPbList = [];
+    let dbPbHeader = [], dbPbDetail = [], dbPengirimanHeader = [], dbPengirimanDetail = [], dbStokKeluarBahan = [], dbBarang = [], dbAgen = [], dbRekapDriver = [], dbReturPembelian = [];
+
+    function setDefaultDates() {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        const localToday = `${year}-${month}-${day}`;
+        document.getElementById('filterDariTanggal').value = `${year}-${month}-01`;
+        document.getElementById('filterSampaiTanggal').value = localToday;
+    }
+    setDefaultDates();
+
+    function initTheme() { 
+        if (localStorage.getItem('themeMode') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark'); 
+            document.getElementById('btnThemeToggle').innerText = '☀️';
+        } 
+    }
+    function toggleTheme() { 
+        let t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; 
+        document.documentElement.setAttribute('data-theme', t); 
+        localStorage.setItem('themeMode', t); 
+        document.getElementById('btnThemeToggle').innerText = t === 'dark' ? '☀️' : '🌙'; 
+    }
+    initTheme(); 
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+    function tutupModalNota(event) {
+        const modal = document.getElementById('modalNota');
+        if (event && event.target !== modal) return;
+        modal.style.display = 'none';
+    }
+    document.getElementById('detailNotaContent').addEventListener('click', event => {
+        const invoice = event.target.closest('[data-no-nota]');
+        if (invoice) bukaStrukDigital(invoice.dataset.noNota);
+        const faktur = event.target.closest('[data-no-pb]');
+        if (faktur) bukaNotaDigitalPenerimaan(faktur.dataset.noPb);
+    });
+    document.getElementById('areaTabelContent').addEventListener('click', event => {
+        const trigger = event.target.closest('[data-tanggal-rekap]');
+        if (trigger) bukaRincianHarian(rekapHarianList.find(item => item.tanggal === trigger.dataset.tanggalRekap));
+        const triggerPb = event.target.closest('[data-tanggal-pb]');
+        if (triggerPb) bukaRincianPenerimaanHarian(rekapPbList.find(item => item.tanggal === triggerPb.dataset.tanggalPb));
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') tutupModalNota();
+    });
+
+    async function initLaporan() {
+        const { data: sessionData } = await _supabase.auth.getSession();
+        if (!sessionData.session) return window.location.replace("index.html");
+        const { data: profile } = await _supabase.from('profiles').select('toko_id, nama_lengkap').eq('id', sessionData.session.user.id).single();
+        toko_id = profile ? profile.toko_id : null;
+
+        if (!toko_id) {
+            alert("ID Toko tidak ditemukan pada akun Anda.");
+            return;
+        }
+
+        const { data: toko } = await _supabase.from('toko').select('*').eq('id', toko_id).single();
+        if (toko) {
+            namaTokoLaporan = toko.nama_toko || namaTokoLaporan;
+            alamatTokoLaporan = toko.alamat || alamatTokoLaporan;
+            footerTokoLaporan = toko.footer_struk || footerTokoLaporan;
+            if (toko.nama_toko) {
+                document.title = toko.nama_toko;
+                document.getElementById('txtNamaTokoTop').innerText = toko.nama_toko;
+            }
+            if (toko.warna_tema) document.documentElement.style.setProperty('--p-color', toko.warna_tema);
+            if (toko.logo_url) document.getElementById('logoTopbar').innerHTML = `<img src="${toko.logo_url}" style="width:100%;height:100%;object-fit:contain;">`;
+        }
+        
+        if (profile && profile.nama_lengkap) {
+            document.getElementById('txtNamaUser').innerText = profile.nama_lengkap;
+        }
+
+        const [pbHead, pbDet, kirimHead, kirimDet, brg, agn, driverRes, retSupRes] = await Promise.all([
+            _supabase.from('pembelian_header').select('*').eq('toko_id', toko_id),
+            _supabase.from('pembelian_detail').select('*').eq('toko_id', toko_id),
+            _supabase.from('transaksi_pengiriman').select('*').eq('toko_id', toko_id),
+            _supabase.from('transaksi_pengiriman_detail').select('*').eq('toko_id', toko_id),
+            _supabase.from('barang').select('*').eq('toko_id', toko_id),
+            _supabase.from('agen').select('*').eq('toko_id', toko_id),
+            _supabase.from('rekap_laporan_driver').select('*').eq('toko_id', toko_id),
+            _supabase.from('pembelian_detail').select('*').eq('toko_id', toko_id).eq('tipe', 'RETUR')
+        ]);
+
+        let stokKeluarBakuRes = { data: [] };
+        try { 
+            stokKeluarBakuRes = await _supabase.from('stok_keluar_bahan').select('*').eq('toko_id', toko_id); 
+        } catch (e) {}
+
+        dbPbHeader = pbHead.data || [];
+        dbPbDetail = pbDet.data || [];
+        dbPengirimanHeader = kirimHead.data || [];
+        dbPengirimanDetail = kirimDet.data || [];
+        dbStokKeluarBahan = stokKeluarBakuRes.data || [];
+        dbBarang = brg.data || [];
+        dbAgen = agn.data || [];
+        dbRekapDriver = driverRes.data || [];
+        dbReturPembelian = retSupRes.data || [];
+
+        const selSup = document.getElementById('filterSupplier');
+        selSup.innerHTML = '<option value="">-- Semua Supplier --</option>';
+        dbAgen.forEach(a => {
+            const tipe = (a.type_agen || a.tipe_agen || '').toLowerCase();
+            if (tipe.includes('supplier')) {
+                selSup.options.add(new Option(a.nama_agen, a.nama_agen));
+            }
+        });
+
+        renderLaporan();
+    }
+
+    function switchTab(tab, el) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+        
+        document.getElementById('groupFilterSupplier').style.display = (tab === 'kartuStok') ? 'block' : 'none';
+
+        renderLaporan();
+    }
+
+    function getKonversiBarang(barang) {
+        const jenis = (barang?.satuan_jenis || 'pcs').toLowerCase();
+        const isiPack = Number(barang?.isi_pack) || 1;
+        const isiPcs = Number(barang?.isi_pcs) || 1;
+        if (jenis === 'kg') return { jenis: 'kg', packPerBal: 1, pcsPerPack: 1 };
+        if (jenis === 'lembar') return { jenis: 'lembar', packPerBal: 1, pcsPerPack: isiPcs || 1 };
+        return { jenis: 'pcs', packPerBal: isiPack || 1, pcsPerPack: isiPcs || 1 };
+    }
+
+    function qtyKeBasisPcs(qty, satuan, barang) {
+        const jml = Number(qty) || 0;
+        if (!barang) return jml;
+        const konversi = getKonversiBarang(barang);
+        const unit = (satuan || '').toLowerCase();
+        if (konversi.jenis === 'kg') return jml;
+        if (unit.includes('bal')) return jml * (konversi.packPerBal || 1) * (konversi.pcsPerPack || 1);
+        if (unit.includes('pack')) return jml * (konversi.pcsPerPack || 1);
+        return jml;
+    }
+
+    function qtyKeBal(qty, satuan, barang) {
+        const jml = Number(qty) || 0;
+        if (!barang) return jml;
+        const konversi = getKonversiBarang(barang);
+        const totalPerBal = (konversi.packPerBal || 1) * (konversi.pcsPerPack || 1);
+        const unit = (satuan || '').toLowerCase();
+        if (unit.includes('bal')) return jml;
+        if (unit.includes('pack')) return jml / (konversi.packPerBal || 1);
+        if (totalPerBal <= 0) return 0;
+        return jml / totalPerBal;
+    }
+
+    function formatQtyBalOnly(qty, satuan, barang) {
+        const jumlahBal = qtyKeBal(qty, satuan, barang);
+        return `${jumlahBal.toLocaleString('id-ID', { maximumFractionDigits: 2 })} Bal`;
+    }
+
+    function carikanBarangDetail(detail) {
+        if (!detail) return null;
+        const namaDetail = String(detail.nama_barang || detail.namabarang || '').trim().toLowerCase();
+        const idDetail = String(detail.barang_id || detail.id_barang || detail.barangId || '').trim();
+        if (idDetail) {
+            const byId = dbBarang.find(b => String(b.id) === String(idDetail));
+            if (byId) return byId;
+        }
+        if (namaDetail) {
+            const byName = dbBarang.find(b => String(b.nama_barang || '').trim().toLowerCase() === namaDetail);
+            if (byName) return byName;
+        }
+        return null;
+    }
+
+    function formatQtyBarangDisplay(qty, satuan, barang) {
+        const jumlah = Number(qty) || 0;
+        const unit = (satuan || barang?.satuan_jenis || 'pcs').toLowerCase();
+        if (!barang) return `${jumlah.toLocaleString('id-ID')} ${unit || 'pcs'}`;
+        const konversi = getKonversiBarang(barang);
+        const qtyPcs = qtyKeBasisPcs(jumlah, unit, barang);
+        if (konversi.jenis === 'kg') return `${qtyPcs.toLocaleString('id-ID')} kg`;
+        if (konversi.jenis === 'lembar') return `${qtyPcs.toLocaleString('id-ID')} pcs`;
+        const totalPerBal = (konversi.packPerBal || 1) * (konversi.pcsPerPack || 1);
+        const bal = Math.floor(qtyPcs / totalPerBal);
+        const sisaSetelahBal = qtyPcs % totalPerBal;
+        const pack = Math.floor(sisaSetelahBal / (konversi.pcsPerPack || 1));
+        const pcs = sisaSetelahBal % (konversi.pcsPerPack || 1);
+        const breakdown = [];
+        if (bal > 0) breakdown.push(`${bal} bal`);
+        if (pack > 0) breakdown.push(`${pack} pack`);
+        if (pcs > 0 || breakdown.length === 0) breakdown.push(`${pcs} pcs`);
+        return `${qtyPcs.toLocaleString('id-ID')} pcs (${breakdown.join(' ')})`;
+    }
+
+    function filterByWaktu(data, dateKey) {
+        const tglMulai = document.getElementById('filterDariTanggal').value;
+        const tglSelesai = document.getElementById('filterSampaiTanggal').value;
+
+        return data.filter(item => {
+            let rawDate = item[dateKey] || item.created_at;
+            if (!rawDate) return false;
+            const d = new Date(rawDate);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const itemDateStr = `${year}-${month}-${day}`;
+
+            if (tglMulai && itemDateStr < tglMulai) return false;
+            if (tglSelesai && itemDateStr > tglSelesai) return false;
+            return true;
+        });
+    }
+
+    function renderLaporan() {
+        let filteredPb = filterByWaktu(dbPbHeader, 'tanggal');
+        let filteredKirim = filterByWaktu(dbPengirimanHeader, 'tanggal');
+        let filteredStokKeluarBaku = filterByWaktu(dbStokKeluarBahan, 'tanggal');
+        let filteredRekapDriver = filterByWaktu(dbRekapDriver, 'created_at');
+        
+        const area = document.getElementById('areaTabelContent');
+        const boxSum = document.getElementById('boxRingkasan');
+
+        if (activeTab === 'salesHarian') {
+            boxSum.style.display = 'grid';
+            document.getElementById('lblSum1').innerText = "Total Cash (Tunai)";
+            document.getElementById('lblSum2').innerText = "Total Transfer (TRF)";
+            document.getElementById('lblSum3').innerText = "Total Omzet Sales";
+
+            let totalCash = 0, totalTrf = 0;
+            filteredKirim.forEach(k => {
+                totalCash += Number(k.bayar_cash || 0);
+                totalTrf += Number(k.bayar_transfer || 0);
+            });
+
+            let totalSalesAll = totalCash + totalTrf;
+            document.getElementById('valSum1').innerText = `Rp ${totalCash.toLocaleString()}`;
+            document.getElementById('valSum2').innerText = `Rp ${totalTrf.toLocaleString()}`;
+            document.getElementById('valSum3').innerText = `Rp ${totalSalesAll.toLocaleString()}`;
+
+            let rekapMap = {};
+            filteredKirim.forEach(k => {
+                let rawDate = k.tanggal || k.created_at;
+                let d = new Date(rawDate);
+                let year = d.getFullYear();
+                let month = String(d.getMonth() + 1).padStart(2, '0');
+                let day = String(d.getDate()).padStart(2, '0');
+                let tglKey = `${year}-${month}-${day}`;
+
+                if (!rekapMap[tglKey]) {
+                    rekapMap[tglKey] = { tanggal: tglKey, cash: 0, trf: 0, total: 0, listNota: [] };
+                }
+
+                rekapMap[tglKey].cash += Number(k.bayar_cash || 0);
+                rekapMap[tglKey].trf += Number(k.bayar_transfer || 0);
+                rekapMap[tglKey].total += Number(k.total_kirim || 0);
+                rekapMap[tglKey].listNota.push(k);
+            });
+
+            let rekapArray = Object.values(rekapMap).sort((a,b) => new Date(b.tanggal) - new Date(a.tanggal));
+            rekapHarianList = rekapArray;
+
+            area.innerHTML = `<table class="sales-harian-table"><thead><tr><th>Tanggal</th><th>Jumlah Transaksi</th><th>Total Cash (Tunai)</th><th>Total Transfer (TRF)</th><th>Total Omzet Hari Ini</th><th>Aksi Rincian</th></tr></thead><tbody>` +
+                (rekapArray.length === 0 ? `<tr><td colspan="6" align="center">Tidak ada data rekap sales harian pada periode ini</td></tr>` :
+                rekapArray.map(r => {
+                    let tglFormatted = new Date(r.tanggal).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                    return `<tr>
+                        <td><b>${tglFormatted}</b></td>
+                        <td><button type="button" class="link-nota invoice-link" data-tanggal-rekap="${r.tanggal}">${r.listNota.length} Struk / Nota</button></td>
+                        <td style="color:var(--green); font-weight:bold;">Rp ${r.cash.toLocaleString()}</td>
+                        <td style="color:var(--blue); font-weight:bold;">Rp ${r.trf.toLocaleString()}</td>
+                        <td><b>Rp ${r.total.toLocaleString()}</b></td>
+                        <td><span class="link-nota" onclick='bukaRincianHarian(${JSON.stringify(r)})'>Lihat Rincian Struk</span></td>
+                    </tr>`;
+                }).join('')) + `</tbody></table>`;
+
+        } else if (activeTab === 'returKirimAmbil') {
+            boxSum.style.display = 'grid';
+            document.getElementById('lblSum1').innerText = "Total Nilai Retur Kirim";
+            document.getElementById('lblSum2').innerText = "Total Nilai Retur Ambil";
+            document.getElementById('lblSum3').innerText = "Status Kontrol Agen";
+
+            let filteredKirimIds = filteredKirim.map(k => String(k.id));
+            let filteredNoNotas = filteredKirim.map(k => String(k.no_nota));
+
+            let returKirimList = dbPengirimanDetail.filter(d => {
+                let pId = String(d.pengiriman_id || d.transaksi_pengiriman_id || d.id_pengiriman || '');
+                let nNota = String(d.no_nota || '');
+                let isMatchWaktu = filteredKirimIds.includes(pId) || filteredNoNotas.includes(nNota);
+                let isRetur = (d.tipe || '').toLowerCase() === 'retur';
+                return isMatchWaktu && isRetur;
+            });
+
+            let totalRpReturKirim = returKirimList.reduce((sum, item) => sum + Number(item.subtotal || (item.qty * item.harga_satuan) || 0), 0);
+            let totalRpReturAmbil = dbReturPembelian.reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
+
+            document.getElementById('valSum1').innerText = `Rp ${totalRpReturKirim.toLocaleString()}`;
+            document.getElementById('valSum2').innerText = `Rp ${totalRpReturAmbil.toLocaleString()}`;
+            document.getElementById('valSum3').innerText = `Monitoring Aktif`;
+
+            let agenReturMap = {};
+            returKirimList.forEach(i => {
+                let parentTx = dbPengirimanHeader.find(t => String(t.id) === String(i.pengiriman_id || i.transaksi_pengiriman_id || i.id_pengiriman) || String(t.no_nota) === String(i.no_nota));
+                let namaAgen = parentTx?.nama_agen || 'Umum';
+                if (!agenReturMap[namaAgen]) agenReturMap[namaAgen] = { frekuensi: 0, totalRp: 0, barangCount: {} };
+                agenReturMap[namaAgen].frekuensi += 1;
+                agenReturMap[namaAgen].totalRp += Number(i.subtotal || (i.qty * i.harga_satuan) || 0);
+                
+                let bNama = i.nama_barang || 'Barang';
+                agenReturMap[namaAgen].barangCount[bNama] = (agenReturMap[namaAgen].barangCount[bNama] || 0) + Number(i.qty || 0);
+            });
+
+            let controlRowsHtml = '';
+            let agenKeys = Object.keys(agenReturMap);
+            if (agenKeys.length === 0) {
+                controlRowsHtml = `<tr><td colspan="5" align="center">Belum ada data retur agen untuk dianalisis</td></tr>`;
+            } else {
+                agenKeys.forEach(agen => {
+                    let dData = agenReturMap[agen];
+                    let topBrg = '-';
+                    let maxQ = 0;
+                    for (let [b, q] of Object.entries(dData.barangCount)) {
+                        if (q > maxQ) { maxQ = q; topBrg = b; }
+                    }
+
+                    let badge = '<span class="badge badge-safe">🟢 Aman</span>';
+                    if (dData.frekuensi >= 3 || dData.totalRp > 250000) badge = '<span class="badge badge-warning">🟡 Waspada (Cek Display)</span>';
+                    if (dData.frekuensi >= 6 || dData.totalRp > 600000) badge = '<span class="badge badge-danger">🔴 Bahaya (Tarik Segera)</span>';
+
+                    controlRowsHtml += `<tr>
+                        <td><b>${agen}</b></td>
+                        <td align="right">${dData.frekuensi}x Retur</td>
+                        <td align="right" style="color:var(--orange); font-weight:bold;">Rp ${dData.totalRp.toLocaleString()}</td>
+                        <td>${topBrg} (${maxQ} unit)</td>
+                        <td>${badge}</td>
+                    </tr>`;
+                });
+            }
+
+            let returKirimRows = returKirimList.length === 0 ? `<tr><td colspan="5" align="center">Tidak ada data retur kirim</td></tr>` :
+                returKirimList.map(i => {
+                    let parentTx = dbPengirimanHeader.find(t => String(t.id) === String(i.pengiriman_id || i.transaksi_pengiriman_id || i.id_pengiriman) || String(t.no_nota) === String(i.no_nota));
+                    let matchedBrg = carikanBarangDetail(i);
+                    let qtyText = formatQtyBarangDisplay(Number(i.qty || 0), i.satuan, matchedBrg);
+                    return `<tr>
+                        <td>${parentTx?.tanggal || '-'}</td>
+                        <td><b>${i.no_nota || parentTx?.no_nota || '-'}</b></td>
+                        <td>${parentTx?.nama_agen || '-'}</td>
+                        <td>${i.nama_barang || 'Barang'}</td>
+                        <td align="right" style="color:var(--red); font-weight:bold;">${qtyText} (Rp ${Number(i.subtotal || 0).toLocaleString()})</td>
+                    </tr>`;
+                }).join('');
+
+            let returAmbilRows = dbReturPembelian.length === 0 ? `<tr><td colspan="5" align="center">Tidak ada data retur ambil / ke supplier</td></tr>` :
+                dbReturPembelian.map(i => {
+                    let matchedBrg = carikanBarangDetail(i);
+                    let qtyText = formatQtyBarangDisplay(Number(i.qty || 0), i.satuan, matchedBrg);
+                    return `<tr>
+                        <td>-</td>
+                        <td><b>${i.no_pb || '-'}</b></td>
+                        <td>${i.supplier || 'Supplier'}</td>
+                        <td>${i.nama_barang || 'Barang'}</td>
+                        <td align="right" style="color:var(--orange); font-weight:bold;">${qtyText} (Rp ${Number(i.subtotal || 0).toLocaleString()})</td>
+                    </tr>`;
+                }).join('');
+
+            area.innerHTML = `
+                <h4 style="margin-top:0; color:var(--p-color);">🚨 TABEL KONTROL & EARLY WARNING RETUR AGEN</h4>
+                <p style="font-size:12px; color:var(--text-muted); margin-top:-5px;">Digunakan untuk memantau agen yang sering meretur barang agar bad stock tidak menumpuk.</p>
+                <table>
+                    <thead><tr><th>Nama Agen</th><th align="right">Frekuensi Retur</th><th align="right">Akumulasi Nilai Retur</th><th>Top 1 Barang Sering Retur</th><th>Status Kontrol</th></tr></thead>
+                    <tbody>${controlRowsHtml}</tbody>
+                </table>
+
+                <br>
+                <h4 style="color:var(--p-color);">🔄 1. RETUR KIRIM (BARANG DITARIK DARI AGEN SAAT SALES)</h4>
+                <table>
+                    <thead><tr><th>Tanggal</th><th>No Nota</th><th>Nama Agen</th><th>Nama Barang</th><th align="right">Qty & Nilai Retur</th></tr></thead>
+                    <tbody>${returKirimRows}</tbody>
+                </table>
+
+                <br>
+                <h4 style="color:var(--p-color);">📥 2. RETUR AMBIL (BARANG DIBALIKKAN KE SUPPLIER SAAT RESTOCK)</h4>
+                <table>
+                    <thead><tr><th>Tanggal</th><th>No PB / Faktur</th><th>Supplier</th><th>Nama Barang</th><th align="right">Qty & Nilai Retur</th></tr></thead>
+                    <tbody>${returAmbilRows}</tbody>
+                </table>
+            `;
+
+        } else if (activeTab === 'penerimaan') {
+            boxSum.style.display = 'grid';
+            document.getElementById('lblSum1').innerText = "Total Nilai Pembelian";
+            document.getElementById('lblSum2').innerText = "Total Qty Masuk";
+            document.getElementById('lblSum3').innerText = "Jumlah Nota PB";
+
+            let totalRpPB = 0, totalQtyPB = 0;
+            filteredPb.forEach(p => {
+                totalRpPB += parseFloat(p.total_rupiah || 0);
+                const details = dbPbDetail.filter(d => String(d.no_pb) === String(p.no_pb) || String(d.no_pb) === String(p.id));
+                if (details.length > 0) {
+                    const qtyBal = details.reduce((sum, d) => {
+                        const matchedBrg = dbBarang.find(b => String(b.id) === String(d.barang_id) || String(b.id) === String(d.id_barang));
+                        return sum + qtyKeBal(Number(d.qty || 0), 'pcs', matchedBrg);
+                    }, 0);
+                    totalQtyPB += qtyBal;
+                } else {
+                    totalQtyPB += Number(p.total_qty || 0);
+                }
+            });
+
+            document.getElementById('valSum1').innerText = `Rp ${totalRpPB.toLocaleString()}`;
+            document.getElementById('valSum2').innerText = `${totalQtyPB.toLocaleString()} Bal`;
+            document.getElementById('valSum3').innerText = `${filteredPb.length} Nota`;
+
+            let rekapPbMap = {};
+            filteredPb.forEach(p => {
+                let rawDate = p.tanggal || p.created_at;
+                let d = new Date(rawDate);
+                let year = d.getFullYear();
+                let month = String(d.getMonth() + 1).padStart(2, '0');
+                let day = String(d.getDate()).padStart(2, '0');
+                let tglKey = `${year}-${month}-${day}`;
+
+                if (!rekapPbMap[tglKey]) {
+                    rekapPbMap[tglKey] = { tanggal: tglKey, totalRp: 0, listPb: [] };
+                }
+
+                rekapPbMap[tglKey].totalRp += Number(p.total_rupiah || 0);
+                rekapPbMap[tglKey].listPb.push(p);
+            });
+
+            let rekapPbArray = Object.values(rekapPbMap).sort((a,b) => new Date(b.tanggal) - new Date(a.tanggal));
+            rekapPbList = rekapPbArray;
+
+            area.innerHTML = `<table class="penerimaan-harian-table"><thead><tr><th>Tanggal</th><th>Jumlah Nota PB</th><th>Total Rupiah Pembelian</th><th>Aksi Rincian</th></tr></thead><tbody>` +
+                (rekapPbArray.length === 0 ? `<tr><td colspan="4" align="center">Tidak ada data rekap penerimaan barang pada periode ini</td></tr>` :
+                rekapPbArray.map(r => {
+                    let tglFormatted = new Date(r.tanggal).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                    return `<tr>
+                        <td><b>${tglFormatted}</b></td>
+                        <td><button type="button" class="link-nota invoice-link" data-tanggal-pb="${r.tanggal}">${r.listPb.length} Nota PB</button></td>
+                        <td style="color:var(--green); font-weight:bold;">Rp ${r.totalRp.toLocaleString()}</td>
+                        <td><span class="link-nota" onclick='bukaRincianPenerimaanHarian(${JSON.stringify(r)})'>Lihat Rincian Nota PB</span></td>
+                    </tr>`;
+                }).join('')) + `</tbody></table>`;
+
+        } else if (activeTab === 'laporanDriver') {
+            boxSum.style.display = 'grid';
+            document.getElementById('lblSum1').innerText = "Total Laporan Setor";
+            document.getElementById('lblSum2').innerText = "Total Biaya Operasional";
+            document.getElementById('lblSum3').innerText = "Armada / Plat Nomor";
+
+            let totalBiayaOp = 0;
+            filteredRekapDriver.forEach(r => {
+                totalBiayaOp += Number(r.uang_jalan || 0) + Number(r.uang_bbm || 0) + Number(r.uang_bongkar || 0) + Number(r.lain_lain || 0);
+            });
+
+            document.getElementById('valSum1').innerText = `${filteredRekapDriver.length} Laporan`;
+            document.getElementById('valSum2').innerText = `Rp ${totalBiayaOp.toLocaleString()}`;
+            document.getElementById('valSum3').innerText = `Operasional Jalan`;
+
+            area.innerHTML = `<table><thead><tr><th>Tanggal / Waktu</th><th>Armada / Driver</th><th>No Nota / Agen</th><th>Biaya Operasional (Jalan + BBM + Lain)</th><th>Aksi Rincian</th></tr></thead><tbody>` +
+                (filteredRekapDriver.length === 0 ? `<tr><td colspan="5" align="center">Tidak ada data laporan setoran driver pada periode ini</td></tr>` :
+                filteredRekapDriver.map(r => {
+                    let tglStr = r.created_at ? new Date(r.created_at).toLocaleString('id-ID') : '-';
+                    let totalOpItem = Number(r.uang_jalan || 0) + Number(r.uang_bbm || 0) + Number(r.uang_bongkar || 0) + Number(r.lain_lain || 0);
+                    return `<tr>
+                        <td><b>${tglStr}</b></td>
+                        <td>${r.plat_nomor || '-'}<br><small style="color:var(--text-muted);">Driver: ${r.nama_driver || '-'}</small></td>
+                        <td><b>${r.no_nota || '-'}</b><br><small style="color:var(--text-muted);">${r.nama_agen || '-'}</small></td>
+                        <td style="color:var(--red); font-weight:bold;">Rp ${totalOpItem.toLocaleString()}</td>
+                        <td><span class="link-nota" onclick='bukaRincianDriver(${JSON.stringify(r)})'>Lihat Rincian Biaya</span></td>
+                    </tr>`;
+                }).join('')) + `</tbody></table>`;
+
+        } else if (activeTab === 'kartuStok') {
+            boxSum.style.display = 'grid';
+            document.getElementById('lblSum1').innerText = "Total Jenis Barang";
+            document.getElementById('lblSum2').innerText = "Total Masuk (Periode)";
+            document.getElementById('lblSum3').innerText = "Total Keluar (Periode)";
+
+            const filterSup = document.getElementById('filterSupplier').value;
+            let listBrgFiltered = dbBarang;
+            if (filterSup) {
+                listBrgFiltered = dbBarang.filter(b => (b.supplier || b.nama_supplier || '').toLowerCase() === filterSup.toLowerCase());
+            }
+
+            let mapMasuk = {}; 
+            let mapKeluar = {}; 
+
+            filteredPb.forEach(h => {
+                let dets = dbPbDetail.filter(d => String(d.no_pb) === String(h.no_pb) || String(d.no_pb) === String(h.id));
+                dets.forEach(d => {
+                    let matchedBrg = dbBarang.find(b => String(b.id) === String(d.barang_id) || String(b.id) === String(d.id_barang));
+                    let namaBrg = matchedBrg ? matchedBrg.nama_barang : (d.nama_barang || 'Barang');
+                    let qtyPcs = qtyKeBasisPcs(Number(d.qty || d.jumlah || 0), 'pcs', matchedBrg);
+                    mapMasuk[namaBrg] = (mapMasuk[namaBrg] || 0) + qtyPcs;
+                });
+            });
+
+            let filteredKirimIds = filteredKirim.map(k => String(k.id));
+            let filteredNoNotas = filteredKirim.map(k => String(k.no_nota));
+            let detsKirim = dbPengirimanDetail.filter(d => {
+                let pId = String(d.pengiriman_id || d.transaksi_pengiriman_id || d.id_pengiriman || '');
+                let nNota = String(d.no_nota || '');
+                return filteredKirimIds.includes(pId) || filteredNoNotas.includes(nNota);
+            });
+
+            detsKirim.forEach(d => {
+                let bId = d.barang_id || d.id_barang;
+                let matchedBrg = dbBarang.find(b => String(b.id) === String(bId));
+                let namaBrg = matchedBrg ? matchedBrg.nama_barang : (d.nama_barang || 'Barang');
+                let qPcs = qtyKeBasisPcs(Number(d.qty || d.jumlah || 0), 'pcs', matchedBrg);
+                if ((d.tipe || '').toLowerCase() === 'retur') {
+                    mapKeluar[namaBrg] = (mapKeluar[namaBrg] || 0) - qPcs;
+                } else {
+                    mapKeluar[namaBrg] = (mapKeluar[namaBrg] || 0) + qPcs;
+                }
+            });
+
+            filteredStokKeluarBaku.forEach(s => {
+                let matchedBrg = carikanBarangDetail(s);
+                let namaBrg = matchedBrg ? matchedBrg.nama_barang : (s.nama_barang || '');
+                if (namaBrg) {
+                    let qPcs = qtyKeBasisPcs(Number(s.qty || s.jumlah || 0), 'pcs', matchedBrg);
+                    mapKeluar[namaBrg] = (mapKeluar[namaBrg] || 0) + qPcs;
+                }
+            });
+
+            const totalMasukBal = listBrgFiltered.reduce((sum, b) => {
+                const key = b.nama_barang || '';
+                const masuk = Number(mapMasuk[key] || 0);
+                const unit = (b.satuan_jenis || 'pcs').toLowerCase();
+                if (b.satuan_jenis === 'kg' || unit === 'kg') return sum + (masuk || 0);
+                return sum + qtyKeBal(masuk, unit, b);
+            }, 0);
+
+            const totalKeluarBal = listBrgFiltered.reduce((sum, b) => {
+                const key = b.nama_barang || '';
+                const keluar = Number(mapKeluar[key] || 0);
+                const unit = (b.satuan_jenis || 'pcs').toLowerCase();
+                if (b.satuan_jenis === 'kg' || unit === 'kg') return sum + (keluar || 0);
+                return sum + qtyKeBal(Math.abs(keluar), unit, b);
+            }, 0);
+
+            document.getElementById('valSum1').innerText = `${listBrgFiltered.length} Item`;
+            document.getElementById('valSum2').innerText = `${totalMasukBal.toLocaleString()} Bal`;
+            document.getElementById('valSum3').innerText = `${totalKeluarBal.toLocaleString()} Bal`;
+
+            area.innerHTML = `<table class="stock-card-table"><thead><tr><th>Nama Barang</th><th>Saldo Awal</th><th>Masuk</th><th>Keluar</th><th>Saldo Akhir</th></tr></thead><tbody>` +
+                (listBrgFiltered.length === 0 ? `<tr><td colspan="5" align="center">Tidak ada data barang</td></tr>` :
+                listBrgFiltered.map(b => {
+                    let namaB = b.nama_barang || '';
+                    let masuk = mapMasuk[namaB] || 0;
+                    let keluar = mapKeluar[namaB] || 0;
+                    let stokSkarang = Number(b.stok_sekarang || 0);
+                    let saldoAwal = stokSkarang - masuk + keluar;
+                    let saldoAwalBal = qtyKeBal(saldoAwal, 'pcs', b);
+                    let stokAkhirBal = qtyKeBal(stokSkarang, 'pcs', b);
+                    let masukBal = qtyKeBal(masuk, 'pcs', b);
+                    let keluarBal = qtyKeBal(Math.abs(keluar), 'pcs', b);
+
+                    return `<tr>
+                        <td><b class="link-nota" onclick='bukaKartuStokDetail(${JSON.stringify(namaB)})'>📦 ${namaB}</b><br><small style="color:var(--text-muted);">${b.supplier || '-'}</small></td>
+                        <td>${saldoAwalBal.toLocaleString()} bal</td>
+                        <td style="color:var(--green);">+${masukBal.toLocaleString()} bal</td>
+                        <td style="color:var(--red);">-${keluarBal.toLocaleString()} bal</td>
+                        <td><b class="link-nota" onclick='bukaKartuStokDetail(${JSON.stringify(namaB)})'>${stokAkhirBal.toLocaleString()} bal</b></td>
+                    </tr>`;
+                }).join('')) + `</tbody></table>`;
+
+        } else if (activeTab === 'bahanBaku') {
+            boxSum.style.display = 'grid';
+            document.getElementById('lblSum1').innerText = "Total Catatan Keluar";
+            document.getElementById('lblSum2').innerText = "Total Qty Keluar";
+            document.getElementById('lblSum3').innerText = "Kategori";
+
+            let totalQtyBaku = 0;
+            filteredStokKeluarBaku.forEach(s => {
+                totalQtyBaku += Number(s.qty || s.jumlah || 0);
+            });
+
+            document.getElementById('valSum1').innerText = `${filteredStokKeluarBaku.length} Catatan`;
+            document.getElementById('valSum2').innerText = `${totalQtyBaku.toLocaleString()} Unit`;
+            document.getElementById('valSum3').innerText = `Bahan Baku (BB)`;
+
+            area.innerHTML = `<table><thead><tr><th>Tanggal</th><th>Kategori Pengeluaran</th><th>Nama Bahan Baku</th><th>Qty Keluar</th><th>Saldo Akhir (Stok)</th><th>Catatan</th></tr></thead><tbody>` +
+                (filteredStokKeluarBaku.length === 0 ? `<tr><td colspan="6" align="center">Belum ada data pengeluaran bahan baku tercatat</td></tr>` :
+                filteredStokKeluarBaku.map(s => {
+                    let matchedBrg = carikanBarangDetail(s);
+                    let namaBaku = matchedBrg ? matchedBrg.nama_barang : (s.nama_barang || 'Bahan Baku');
+                    let saldoAkhirStok = matchedBrg ? Number(matchedBrg.stok_sekarang || 0) : 0;
+                    let tglFormat = s.tanggal ? new Date(s.tanggal).toLocaleDateString() : (s.created_at ? new Date(s.created_at).toLocaleDateString() : '-');
+                    return `<tr>
+                        <td>${tglFormat}</td>
+                        <td><span style="background:rgba(240,80,80,0.1); color:var(--red); padding:3px 6px; border-radius:4px; font-weight:bold;">${s.kategori || 'PRODUKSI'}</span></td>
+                        <td><b>${namaBaku}</b></td>
+                        <td style="color:var(--red); font-weight:bold;">-${Number(s.qty || s.jumlah || 0).toLocaleString()}</td>
+                        <td><b>${saldoAkhirStok.toLocaleString()} unit</b></td>
+                        <td>${s.catatan || '-'}</td>
+                    </tr>`;
+                }).join('')) + `</tbody></table>`;
+
+        } else if (activeTab === 'labaRugi') {
+            boxSum.style.display = 'grid';
+            document.getElementById('lblSum1').innerText = "Total Omzet (Sales)";
+            document.getElementById('lblSum2').innerText = "Total HPP (Modal Bal)";
+            document.getElementById('lblSum3').innerText = "Laba Bersih";
+
+            let totalOmzet = 0, totalHpp = 0;
+            filteredKirim.forEach(k => {
+                totalOmzet += parseFloat(k.total_kirim || 0);
+            });
+
+            let filteredKirimIds = filteredKirim.map(k => String(k.id));
+            let filteredNoNotas = filteredKirim.map(k => String(k.no_nota));
+
+            let relatedDetails = dbPengirimanDetail.filter(d => {
+                let pId = String(d.pengiriman_id || d.transaksi_pengiriman_id || d.id_pengiriman || '');
+                let nNota = String(d.no_nota || '');
+                return filteredKirimIds.includes(pId) || filteredNoNotas.includes(nNota);
+            });
+
+            let itemRincianMap = {};
+            relatedDetails.forEach(d => {
+                let bId = d.barang_id || d.id_barang || d.barangId;
+                let bNama = d.nama_barang || d.namabarang;
+                
+                let matchedBarang = dbBarang.find(b => {
+                    if (bId && (String(b.id) === String(bId) || String(b.id_barang) === String(bId))) return true;
+                    if (bNama && b.nama_barang && b.nama_barang.trim().toLowerCase() === bNama.trim().toLowerCase()) return true;
+                    return false;
+                });
+
+                let hargaBeliBal = matchedBarang ? Number(matchedBarang.harga_beli_dasar || 0) : Number(d.harga_beli_dasar || 0);
+                let qtyVal = Number(d.qty || d.jumlah || 0);
+                
+                let qtyPcs = qtyKeBasisPcs(qtyVal, d.satuan || matchedBarang?.satuan_jenis || 'pcs', matchedBarang);
+                let qtyBal = qtyKeBal(qtyPcs, 'pcs', matchedBarang);
+                
+                let subTotalHpp = hargaBeliBal * qtyBal;
+                let subTotalOmzet = Number(d.subtotal || (qtyVal * (d.harga_satuan || 0)) || 0);
+
+                totalHpp += subTotalHpp;
+
+                let namaBarangFinal = matchedBarang ? matchedBarang.nama_barang : (bNama || 'Unknown');
+                if (!itemRincianMap[namaBarangFinal]) {
+                    itemRincianMap[namaBarangFinal] = { 
+                        nama: namaBarangFinal, 
+                        qtyPcs: 0, 
+                        qtyBal: 0, 
+                        barangObj: matchedBarang,
+                        hargaBeliBal: hargaBeliBal, 
+                        totalHpp: 0, 
+                        totalOmzet: 0 
+                    };
+                }
+                itemRincianMap[namaBarangFinal].qtyPcs += qtyPcs;
+                itemRincianMap[namaBarangFinal].qtyBal += qtyBal;
+                itemRincianMap[namaBarangFinal].totalHpp += subTotalHpp;
+                itemRincianMap[namaBarangFinal].totalOmzet += subTotalOmzet;
+            });
+
+            let labaBersih = totalOmzet - totalHpp;
+            let rincianPerItemArray = Object.values(itemRincianMap);
+            const detailLabaRugiJson = JSON.stringify(rincianPerItemArray);
+
+            document.getElementById('valSum1').innerText = `Rp ${totalOmzet.toLocaleString()}`;
+            document.getElementById('valSum2').innerText = `Rp ${totalHpp.toLocaleString()}`;
+            document.getElementById('valSum3').innerHTML = `<span class="link-nota" onclick='bukaRincianLabaRugiItem(${detailLabaRugiJson})'>Rp ${labaBersih.toLocaleString()}</span>`;
+
+            area.innerHTML = `<table><thead><tr><th>Komponen Laporan</th><th>Jumlah (Rp)</th></tr></thead><tbody>
+                <tr><td><b>Total Pendapatan/Omzet</b></td><td style="color:var(--blue);"><b>Rp ${totalOmzet.toLocaleString()}</b></td></tr>
+                <tr><td><b>Total HPP/Modal</b></td><td style="color:orange;"><b><span class="link-nota" onclick='bukaRincianLabaRugiItem(${detailLabaRugiJson})'>Rp ${totalHpp.toLocaleString()}</span></b></td></tr>
+                <tr style="background:rgba(39,194,76,0.1);"><td><b>Laba Bersih</b></td><td style="color:var(--green);"><b><span class="link-nota" onclick='bukaRincianLabaRugiItem(${detailLabaRugiJson})'>Rp ${labaBersih.toLocaleString()}</span></b></td></tr>
+            </tbody></table>`;
+        }
+    }
+
+    function bukaRincianHarian(rekapItem) {
+        rekapHarianAktif = rekapItem;
+        document.getElementById('modalTitle').innerText = `RINCIAN STRUK HARIAN: ${rekapItem.tanggal}`;
+        let rowsHtml = '';
+        rekapItem.listNota.forEach(k => {
+            rowsHtml += `<tr>
+                <td><b>${k.no_nota || '-'}</b></td>
+                <td>${k.nama_agen || '-'}</td>
+                <td><button type="button" class="link-nota invoice-link" data-no-nota="${String(k.no_nota || '').replace(/&/g, '&amp;').replace(/\"/g, '&quot;').replace(/</g, '&lt;')}">Invoice</button></td>
+            </tr>`;
+        });
+
+        document.getElementById('detailNotaContent').innerHTML = `
+            <table>
+                <thead><tr><th>No Nota</th><th>Agen</th><th>Invoice</th></tr></thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        `;
+        document.getElementById('modalNota').style.display = 'flex';
+    }
+
+    async function bukaStrukDigital(noNota) {
+        const transaksi = rekapHarianAktif?.listNota.find(k => String(k.no_nota) === String(noNota));
+        if (!transaksi) return alert('Transaksi tidak ditemukan.');
+
+        document.getElementById('modalTitle').innerText = `STRUK DIGITAL: ${transaksi.no_nota}`;
+        const content = document.getElementById('detailNotaContent');
+        content.innerHTML = '<div style="text-align:center;">Memuat struk digital...</div>';
+
+        try {
+            const details = dbPengirimanDetail.filter(item => String(item.no_nota) === String(transaksi.no_nota));
+            const itemsKirim = details.filter(item => String(item.tipe || '').toLowerCase() === 'kirim');
+            const itemsRetur = details.filter(item => String(item.tipe || '').toLowerCase() === 'retur');
+            const totalKirim = Number(transaksi.total_kirim || 0);
+            const totalRetur = Number(transaksi.total_retur || 0);
+            const ongkir = Number(transaksi.ongkir || 0);
+            const bonLama = Number(transaksi.bon_lama || 0);
+            const cash = Number(transaksi.bayar_cash || 0);
+            const trf = Number(transaksi.bayar_transfer || 0);
+            const tagihan = totalKirim - totalRetur - ongkir + bonLama;
+            const tanggal = String(transaksi.tanggal || transaksi.created_at || '').slice(0, 10).split('-');
+            const tglIndo = tanggal.length === 3 ? `${tanggal[2]}-${tanggal[1]}-${tanggal[0]}` : '-';
+            const formatRupiah = value => Number(value || 0).toLocaleString('id-ID');
+            const safe = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const receipt = document.createElement('div');
+            receipt.className = 'struk-digital';
+            receipt.innerHTML = `
+                <div style="text-align:center; margin-bottom:10px;">
+                    <h2 style="margin:0; font-family:Roboto, sans-serif; font-size:22px;">${safe(namaTokoLaporan)}</h2>
+                    <div>${safe(alamatTokoLaporan)}</div><div class="garis"></div>
+                    <div style="font-weight:bold; font-size:16px; margin:5px 0;">*** LEMBAR ADMIN ***</div><div class="garis"></div>
+                </div>
+                <div class="flex-row"><span>NO: ${safe(transaksi.no_nota)}</span><span>TGL: ${tglIndo}</span></div>
+                <div style="text-align:center; font-weight:bold; font-size:18px; margin:10px 0;">${safe(transaksi.nama_agen || '-').toUpperCase()}</div>
+                <div class="garis"></div>
+                ${itemsKirim.map(item => {
+                    const barang = carikanBarangDetail(item);
+                    const qtyBal = qtyKeBal(Number(item.qty || 0), 'pcs', barang);
+                    const subtotal = Number(item.subtotal || 0);
+                    const hargaPerBal = qtyBal ? subtotal / qtyBal : Number(item.harga_satuan || 0);
+                    return `<div style="margin-top:4px;">${safe(item.nama_barang || '-')}</div><div class="flex-row"><span>&nbsp;&nbsp;${safe(formatQtyBalOnly(item.qty, 'pcs', barang))} x ${formatRupiah(hargaPerBal)}</span><span>${formatRupiah(subtotal)}</span></div>`;
+                }).join('')}
+                ${itemsKirim.length ? `<div class="garis"></div><div class="flex-row" style="font-weight:bold;"><span>TOTAL KIRIM:</span><span>Rp ${formatRupiah(totalKirim)}</span></div>` : ''}
+                ${itemsRetur.length ? `<div style="font-weight:bold; margin-top:10px; color:red;">BARANG RETUR:</div>${itemsRetur.map(item => {
+                    const barang = carikanBarangDetail(item);
+                    const qtyBal = qtyKeBal(Number(item.qty || 0), 'pcs', barang);
+                    const subtotal = Number(item.subtotal || 0);
+                    const hargaPerBal = qtyBal ? subtotal / qtyBal : Number(item.harga_satuan || 0);
+                    return `<div style="margin-top:4px; color:red;">[RETUR] ${safe(item.nama_barang || '-')}</div><div class="flex-row" style="color:red;"><span>&nbsp;&nbsp;${safe(formatQtyBalOnly(item.qty, 'pcs', barang))} x ${formatRupiah(hargaPerBal)}</span><span>-${formatRupiah(subtotal)}</span></div>`;
+                }).join('')}<div class="garis"></div><div class="flex-row" style="font-weight:bold; color:red;"><span>TOTAL RETUR:</span><span>Rp ${formatRupiah(totalRetur)}</span></div>` : ''}
+                <div class="garis"></div>
+                ${ongkir > 0 ? `<div class="flex-row"><span>ONGKIR:</span><span>Rp ${formatRupiah(ongkir)}</span></div>` : ''}
+                <div class="flex-row"><span>${bonLama < 0 ? 'DEPOSIT:' : 'BON LAMA:'}</span><span>${bonLama < 0 ? '-' : ''}Rp ${formatRupiah(Math.abs(bonLama))}</span></div>
+                <div class="garis-tebal"></div>
+                <div class="flex-row" style="font-weight:bold; font-size:16px;"><span>TOTAL TAGIHAN:</span><span>Rp ${formatRupiah(tagihan)}</span></div>
+                <div class="garis"></div>
+                <div class="flex-row"><span>Bayar CASH:</span><span>Rp ${formatRupiah(cash)}</span></div>
+                <div class="flex-row"><span>Bayar TRF:</span><span>Rp ${formatRupiah(trf)}</span></div>
+                <div class="garis"></div>
+                <div class="flex-row" style="font-weight:bold; font-size:16px;"><span>${Number(transaksi.sisa_akhir || 0) < 0 ? 'DEPOSIT:' : 'SISA BON:'}</span><span>Rp ${formatRupiah(Math.abs(Number(transaksi.sisa_akhir || 0)))}</span></div>
+                <div class="garis"></div>
+                <div style="text-align:center; margin-top:20px; font-weight:bold; font-size:12px;">${safe(footerTokoLaporan)}</div>
+            `;
+
+            const renderArea = document.createElement('div');
+            renderArea.style.cssText = 'position:fixed;left:-10000px;top:0;';
+            renderArea.appendChild(receipt);
+            document.body.appendChild(renderArea);
+            const canvas = await html2canvas(receipt, { scale: 2, backgroundColor: '#ffffff', logging: false });
+            renderArea.remove();
+            content.innerHTML = `<button type="button" class="link-nota" onclick="bukaRincianHarian(rekapHarianAktif)">Kembali ke rincian</button><img class="struk-digital-image" alt="Struk digital ${safe(transaksi.no_nota)}" src="${canvas.toDataURL('image/jpeg', 0.9)}">`;
+        } catch (error) {
+            content.innerHTML = '<div>Struk digital gagal dimuat. Coba buka invoice kembali.</div>';
+            console.error('Gagal membuat struk digital:', error);
+        }
+    }
+
+    function bukaRincianPenerimaanHarian(rekapItem) {
+        if (!rekapItem) return;
+        rekapPbAktif = rekapItem;
+        document.getElementById('modalTitle').innerText = `RINCIAN PENERIMAAN BARANG: ${rekapItem.tanggal}`;
+        let rowsHtml = '';
+        rekapItem.listPb.forEach(p => {
+            const noPb = String(p.no_pb || p.id || '');
+            const safeNoPb = noPb.replace(/&/g, '&amp;').replace(/\"/g, '&quot;').replace(/</g, '&lt;');
+            const supName = String(p.supplier || p.nama_supplier || '-').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            rowsHtml += `<tr>
+                <td><button type="button" class="link-nota invoice-link" data-no-pb="${safeNoPb}"><b>${safeNoPb}</b></button></td>
+                <td><b>${supName}</b></td>
+            </tr>`;
+        });
+
+        document.getElementById('detailNotaContent').innerHTML = `
+            <table>
+                <thead><tr><th>No PB</th><th>Supplier</th></tr></thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        `;
+        document.getElementById('modalNota').style.display = 'flex';
+    }
+
+    async function bukaNotaDigitalPenerimaan(noPb) {
+        const header = rekapPbAktif?.listPb.find(item => String(item.no_pb || item.id) === String(noPb));
+        if (!header) return alert('Nota penerimaan tidak ditemukan.');
+
+        document.getElementById('modalTitle').innerText = `FAKTUR PENERIMAAN BARANG: ${noPb}`;
+        const content = document.getElementById('detailNotaContent');
+        content.innerHTML = '<div style="text-align:center;">Memuat nota digital...</div>';
+
+        try {
+            const details = dbPbDetail.filter(item => String(item.no_pb) === String(header.no_pb || header.id));
+            const isRetur = item => String(item.status || item.tipe || '').toLowerCase() === 'retur';
+            const itemsTerima = details.filter(item => !isRetur(item));
+            const itemsRetur = details.filter(isRetur);
+            const totalItems = items => items.reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
+            const totalTerima = totalItems(itemsTerima) || Number(header.total_rupiah || 0);
+            const totalRetur = totalItems(itemsRetur);
+            const grandTotal = totalTerima - totalRetur;
+            const bayarCash = Number(header.bayar_cash || 0);
+            const bayarTrf = Number(header.bayar_transfer || 0);
+            const sisaBon = Number(header.sisa_bon || 0);
+            const bonLama = sisaBon + bayarCash + bayarTrf - grandTotal;
+            const rawDate = header.tanggal || header.created_at || '';
+            const dateParts = String(rawDate).slice(0, 10).split('-');
+            const tanggal = dateParts.length === 3 ? `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}` : '-';
+            const formatRupiah = value => Number(value || 0).toLocaleString('id-ID');
+            const safe = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const renderItems = (items, retur) => items.map(item => {
+                const barang = carikanBarangDetail(item);
+                const nama = barang?.nama_barang || item.nama_barang || 'Barang';
+                const qtyBal = qtyKeBal(Number(item.qty || 0), 'pcs', barang);
+                const qtyText = formatQtyBalOnly(Number(item.qty || 0), 'pcs', barang);
+                const subtotal = Number(item.subtotal || 0);
+                const hargaPerBal = qtyBal ? subtotal / qtyBal : Number(item.harga_satuan || 0);
+                return `<div style="margin-top:4px;${retur ? ' color:red;' : ''}">${retur ? '[RETUR] ' : ''}${safe(nama)}</div><div class="flex-row" style="${retur ? 'color:red;' : ''}"><span>&nbsp;&nbsp;${safe(qtyText)} x ${formatRupiah(hargaPerBal)}</span><span>${retur ? '-' : ''}${formatRupiah(subtotal)}</span></div>`;
+            }).join('');
+            const receipt = document.createElement('div');
+            receipt.className = 'struk-digital';
+            receipt.innerHTML = `
+                <div style="text-align:center; margin-bottom:10px;">
+                    <h2 style="margin:0; font-family:Roboto, sans-serif; font-size:22px;">${safe(namaTokoLaporan)}</h2>
+                    <div>${safe(alamatTokoLaporan)}</div><div class="garis"></div>
+                    <div style="font-weight:bold; font-size:16px; margin:5px 0;">FAKTUR PENERIMAAN BARANG</div><div class="garis"></div>
+                </div>
+                <div class="flex-row"><span>NO: ${safe(noPb)}</span><span>TGL: ${safe(tanggal)}</span></div>
+                <div class="flex-row"><span>SPL: ${safe(header.supplier || header.nama_supplier || '-')}</span><span>OPR: ${safe(header.penerima || header.nama_penerima || '-')}</span></div>
+                <div class="garis"></div>
+                ${itemsTerima.length ? `<div style="font-weight:bold;">DITERIMA:</div>${renderItems(itemsTerima, false)}<div class="garis"></div><div class="flex-row" style="font-weight:bold;"><span>Total Terima:</span><span>Rp ${formatRupiah(totalTerima)}</span></div>` : ''}
+                ${itemsRetur.length ? `<div style="font-weight:bold; margin-top:10px; color:red;">RETUR:</div>${renderItems(itemsRetur, true)}<div class="garis"></div><div class="flex-row" style="font-weight:bold; color:red;"><span>Total Retur:</span><span>Rp ${formatRupiah(totalRetur)}</span></div>` : ''}
+                <div class="garis-tebal"></div>
+                <div class="flex-row" style="font-weight:bold; font-size:14px;"><span>GRAND TOTAL BARANG:</span><span>Rp ${formatRupiah(grandTotal)}</span></div>
+                <div class="garis"></div>
+                ${bonLama > 0 ? `<div class="flex-row"><span>BON LAMA (Hutang):</span><span>Rp ${formatRupiah(bonLama)}</span></div>` : ''}
+                <div class="flex-row" style="font-weight:bold; font-size:14px;"><span>TOTAL TAGIHAN:</span><span>Rp ${formatRupiah(grandTotal + bonLama)}</span></div>
+                <div class="garis"></div>
+                ${bayarCash > 0 ? `<div class="flex-row"><span>Bayar CASH:</span><span>Rp ${formatRupiah(bayarCash)}</span></div>` : ''}
+                ${bayarTrf > 0 ? `<div class="flex-row"><span>Bayar TRF:</span><span>Rp ${formatRupiah(bayarTrf)}</span></div>` : ''}
+                <div class="garis"></div>
+                <div class="flex-row" style="font-weight:bold;"><span>${sisaBon < 0 ? 'UANG MUKA/KREDIT:' : 'SISA BON/HUTANG:'}</span><span>Rp ${formatRupiah(Math.abs(sisaBon))}</span></div>
+                <div class="garis"></div>
+                <div style="text-align:center; margin-top:20px; font-weight:bold; font-size:12px;">Penerimaan stok sudah ter-update ke dalam sistem.</div>
+            `;
+
+            const renderArea = document.createElement('div');
+            renderArea.style.cssText = 'position:fixed;left:-10000px;top:0;';
+            renderArea.appendChild(receipt);
+            document.body.appendChild(renderArea);
+            const canvas = await html2canvas(receipt, { scale: 2, backgroundColor: '#ffffff', logging: false });
+            renderArea.remove();
+            content.innerHTML = `<button type="button" class="link-nota" onclick="bukaRincianPenerimaanHarian(rekapPbAktif)">Kembali ke rincian</button><img class="struk-digital-image" alt="Nota digital ${safe(noPb)}" src="${canvas.toDataURL('image/jpeg', 0.9)}">`;
+        } catch (error) {
+            content.innerHTML = '<div>Nota digital gagal dimuat. Coba buka nomor PB kembali.</div>';
+            console.error('Gagal membuat nota digital penerimaan:', error);
+        }
+    }
+
+    function bukaRincianDriver(r) {
+        document.getElementById('modalTitle').innerText = `RINCIAN LAPORAN DRIVER: ${r.no_nota || '-'}`;
+        let totalOp = Number(r.uang_jalan || 0) + Number(r.uang_bbm || 0) + Number(r.uang_bongkar || 0) + Number(r.lain_lain || 0);
+        document.getElementById('detailNotaContent').innerHTML = `
+            <b>Waktu Setor:</b> ${r.created_at ? new Date(r.created_at).toLocaleString('id-ID') : '-'}<br>
+            <b>Armada / Plat Nomor:</b> ${r.plat_nomor || '-'}<br>
+            <b>Driver 1:</b> ${r.nama_driver || '-'}<br>
+            <b>Driver 2:</b> ${r.driver_2 || '-'}<br>
+            <b>Nomor Nota:</b> ${r.no_nota || '-'}<br>
+            <b>Nama Agen:</b> ${r.nama_agen || '-'}<br>
+            <b>Sumber Kas / Agen:</b> ${r.sumber_agen || '-'}<br>
+            <b>Odometer (KM):</b> ${Number(r.km_input || 0).toLocaleString('id-ID')} KM<br>
+            <hr style="border:1px dashed var(--border-line);">
+            <b>RINCIAN BIAYA OPERASIONAL:</b><br>
+            • Uang Jalan: Rp ${Number(r.uang_jalan || 0).toLocaleString('id-ID')}<br>
+            • BBM / Solar: Rp ${Number(r.uang_bbm || 0).toLocaleString('id-ID')}<br>
+            • Uang Bongkar: Rp ${Number(r.uang_bongkar || 0).toLocaleString('id-ID')}<br>
+            • Biaya Lain-lain (${r.ket_lain_lain || '-'}): Rp ${Number(r.lain_lain || 0).toLocaleString('id-ID')}<br>
+            <hr style="border:1px dashed var(--border-line);">
+            <b>TOTAL KESELURUHAN BIAYA: Rp ${totalOp.toLocaleString('id-ID')}</b>
+        `;
+        document.getElementById('modalNota').style.display = 'flex';
+    }
+
+    function bukaRincianLabaRugiItem(rincianItem) {
+        const totalOmzet = (rincianItem || []).reduce((sum, item) => sum + Number(item.totalOmzet || 0), 0);
+        const totalHpp = (rincianItem || []).reduce((sum, item) => sum + Number(item.totalHpp || 0), 0);
+        const labaBersih = totalOmzet - totalHpp;
+
+        document.getElementById('modalTitle').innerText = 'AUDIT RINCIAN HPP & LABA RUGI PER ITEM BARANG';
+        document.getElementById('detailNotaContent').innerHTML = `
+            <p style="margin-top:0; color:var(--text-muted);">💡 <i>Catatan: HPP adalah harga beli per Bal. Total Terjual dikonversi ke Bal untuk menghitung Total HPP.</i></p>
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <thead>
+                    <tr>
+                        <th style="border:1px solid #ddd; padding:6px; background:#f5f5f5; color:#000;">Nama Barang</th>
+                        <th style="border:1px solid #ddd; padding:6px; background:#f5f5f5; color:#000;">Total Terjual (Bal)</th>
+                        <th style="border:1px solid #ddd; padding:6px; background:#f5f5f5; color:#000;">HPP</th>
+                        <th style="border:1px solid #ddd; padding:6px; background:#f5f5f5; color:#000;">Total HPP</th>
+                        <th style="border:1px solid #ddd; padding:6px; background:#f5f5f5; color:#000;">H. Jual / Bal</th>
+                        <th style="border:1px solid #ddd; padding:6px; background:#f5f5f5; color:#000;">Total Jual</th>
+                        <th style="border:1px solid #ddd; padding:6px; background:#f5f5f5; color:#000;">Laba Kotor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${(rincianItem || []).length === 0 ? '<tr><td colspan="7" style="padding:8px; text-align:center;">Tidak ada data item terjual</td></tr>' : (rincianItem || []).map(item => {
+                        let labaItem = item.totalOmzet - item.totalHpp;
+                        let warnaLaba = labaItem < 0 ? 'color:var(--red); font-weight:bold;' : 'color:var(--green); font-weight:bold;';
+                        let displayQty = formatQtyBalOnly(item.qtyPcs, 'pcs', item.barangObj);
+                        let qtyBal = qtyKeBal(item.qtyPcs, 'pcs', item.barangObj);
+                        let hargaJualSatuan = qtyBal > 0 ? (item.totalOmzet / qtyBal) : 0;
+                        return `
+                        <tr>
+                            <td style="border:1px solid #ddd; padding:6px; color:#000;"><b>${item.nama}</b></td>
+                            <td style="border:1px solid #ddd; padding:6px; color:#000; text-align:center;">${displayQty}</td>
+                            <td style="border:1px solid #ddd; padding:6px; color:orange; font-weight:bold;">Rp ${Number(item.hargaBeliBal || 0).toLocaleString()}</td>
+                            <td style="border:1px solid #ddd; padding:6px; color:#000; font-weight:bold;">Rp ${Number(item.totalHpp || 0).toLocaleString()}</td>
+                            <td style="border:1px solid #ddd; padding:6px; color:var(--blue); font-weight:bold;">Rp ${Math.round(hargaJualSatuan).toLocaleString()}</td>
+                            <td style="border:1px solid #ddd; padding:6px; color:var(--blue); font-weight:bold;">Rp ${Number(item.totalOmzet || 0).toLocaleString()}</td>
+                            <td style="border:1px solid #ddd; padding:6px; ${warnaLaba}">Rp ${labaItem.toLocaleString()}</td>
+                        </tr>
+                    `;
+                    }).join('')}
+                    <tr style="background:#f7fff7;">
+                        <td style="border:1px solid #ddd; padding:8px; font-weight:bold; color:#000;" colspan="3">TOTAL KESELURUHAN</td>
+                        <td style="border:1px solid #ddd; padding:8px; font-weight:bold; color:#000;">Rp ${totalHpp.toLocaleString()}</td>
+                        <td style="border:1px solid #ddd; padding:8px; font-weight:bold; color:var(--blue);">-</td>
+                        <td style="border:1px solid #ddd; padding:8px; font-weight:bold; color:var(--blue);">Rp ${totalOmzet.toLocaleString()}</td>
+                        <td style="border:1px solid #ddd; padding:8px; font-weight:bold; color:var(--green);">Rp ${labaBersih.toLocaleString()}</td>
+                    </tr>
+                </tbody>
+            </table>
+        `;
+        document.getElementById('modalNota').style.display = 'flex';
+    }
+
+    function bukaKartuStokDetail(namaBarang) {
+        document.getElementById('modalTitle').innerText = `RINCIAN KARTU STOK: ${namaBarang}`;
+        const tglMulai = document.getElementById('filterDariTanggal').value;
+        const tglSelesai = document.getElementById('filterSampaiTanggal').value;
+
+        let rincianMasuk = [];
+        dbPbHeader.forEach(h => {
+            let tglH = h.tanggal || h.created_at;
+            let tglStr = tglH ? new Date(tglH).toISOString().split('T')[0] : '';
+            if (tglMulai && tglStr < tglMulai) return;
+            if (tglSelesai && tglStr > tglSelesai) return;
+
+            let dets = dbPbDetail.filter(d => String(d.no_pb) === String(h.no_pb) || String(d.no_pb) === String(h.id));
+            dets.forEach(d => {
+                let matchedBrg = carikanBarangDetail(d);
+                let namaBrg = matchedBrg ? matchedBrg.nama_barang : (d.nama_barang || d.namabarang || '');
+                if (namaBrg.trim().toLowerCase() === namaBarang.trim().toLowerCase()) {
+                    rincianMasuk.push({
+                        tanggal: tglStr,
+                        keterangan: `Penerimaan Nota: ${h.no_pb || h.id} (${h.supplier || h.nama_supplier || 'Supplier'})`,
+                        qty: Number(d.qty || d.jumlah || 0),
+                        tipe: 'Masuk',
+                        barang: matchedBrg,
+                        satuan: d.satuan || matchedBrg?.satuan_jenis || 'pcs'
+                    });
+                }
+            });
+        });
+
+        let rincianKeluar = [];
+        dbPengirimanHeader.forEach(k => {
+            let tglK = k.tanggal || k.created_at;
+            let tglStr = tglK ? new Date(tglK).toISOString().split('T')[0] : '';
+            if (tglMulai && tglStr < tglMulai) return;
+            if (tglSelesai && tglStr > tglSelesai) return;
+
+            let dets = dbPengirimanDetail.filter(d => {
+                let pId = String(d.pengiriman_id || d.transaksi_pengiriman_id || d.id_pengiriman || '');
+                let nNota = String(d.no_nota || '');
+                return pId === String(k.id) || nNota === String(k.no_nota);
+            });
+
+            dets.forEach(d => {
+                let matchedBrg = carikanBarangDetail(d);
+                let namaBrg = matchedBrg ? matchedBrg.nama_barang : (d.nama_barang || d.namabarang || '');
+                if (namaBrg.trim().toLowerCase() === namaBarang.trim().toLowerCase()) {
+                    rincianKeluar.push({
+                        tanggal: tglStr,
+                        keterangan: `Keluar Agen: ${k.nama_agen || '-'} (Nota: ${k.no_nota || '-'})`,
+                        qty: Number(d.qty || d.jumlah || 0),
+                        tipe: 'Keluar',
+                        barang: matchedBrg,
+                        satuan: d.satuan || matchedBrg?.satuan_jenis || 'pcs'
+                    });
+                }
+            });
+        });
+
+        dbStokKeluarBahan.forEach(s => {
+            let tglS = s.tanggal || s.created_at;
+            let tglStr = tglS ? new Date(s.tanggal).toISOString().split('T')[0] : '';
+            if (tglMulai && tglStr < tglMulai) return;
+            if (tglSelesai && tglStr > tglSelesai) return;
+
+            let matchedBrg = carikanBarangDetail(s);
+            let namaBrg = matchedBrg ? matchedBrg.nama_barang : (s.nama_barang || '');
+            if (namaBrg.trim().toLowerCase() === namaBarang.trim().toLowerCase()) {
+                rincianKeluar.push({
+                    tanggal: tglStr,
+                    keterangan: `Pengeluaran Bahan (${s.kategori || 'PRODUKSI'})`,
+                    qty: Number(s.qty || s.jumlah || 0),
+                    tipe: 'Keluar',
+                    barang: matchedBrg,
+                    satuan: matchedBrg?.satuan_jenis || 'pcs'
+                });
+            }
+        });
+
+        let htmlRows = '';
+        let gabungRiwayat = [...rincianMasuk, ...rincianKeluar].sort((a,b) => new Date(a.tanggal) - new Date(b.tanggal));
+
+        if (gabungRiwayat.length === 0) {
+            htmlRows = `<tr><td colspan="4" align="center">Tidak ada rincian transaksi dalam periode ini</td></tr>`;
+        } else {
+            gabungRiwayat.forEach(r => {
+                let warna = r.tipe === 'Masuk' ? 'color:var(--green);' : 'color:var(--red);';
+                let tanda = r.tipe === 'Masuk' ? '+' : '-';
+                let qtyText = formatQtyBalOnly(Number(r.qty || 0), 'pcs', r.barang);
+                htmlRows += `<tr>
+                    <td>${r.tanggal}</td>
+                    <td>${r.keterangan}</td>
+                    <td><span style="${warna} font-weight:bold;">${tanda}${qtyText}</span></td>
+                    <td>${r.tipe}</td>
+                </tr>`;
+            });
+        }
+
+        document.getElementById('detailNotaContent').innerHTML = `
+            <b>Barang:</b> ${namaBarang}<br>
+            <b>Periode:</b> ${tglMulai} s/d ${tglSelesai}<br>
+            <hr style="border:1px dashed var(--border-line);">
+            <table>
+                <thead>
+                    <tr><th>Tanggal</th><th>Keterangan / Transaksi</th><th>Qty (Bal)</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    ${htmlRows}
+                </tbody>
+            </table>
+        `;
+        document.getElementById('modalNota').style.display = 'flex';
+    }
+
+    function bukaNotaPenerimaan(pb) {
+        document.getElementById('modalTitle').innerText = "NOTA PENERIMAAN BARANG";
+        let htmlTerima = '';
+        let htmlRetur = '';
+        
+        let details = dbPbDetail.filter(d => String(d.no_pb) === String(pb.no_pb) || String(d.no_pb) === String(pb.id));
+        
+        details.forEach(d => {
+            let matchedBrg = dbBarang.find(b => String(b.id) === String(d.barang_id) || String(b.id) === String(d.id_barang));
+            let namaBrg = matchedBrg ? matchedBrg.nama_barang : (d.nama_barang || 'Barang');
+            let qtyText = formatQtyBarangDisplay(Number(d.qty || 0), 'pcs', matchedBrg);
+            
+            let isRetur = (d.tipe || '').toLowerCase() === 'retur';
+            let liItem = `<li>${qtyText} - ${namaBrg} (@ Rp ${parseFloat(d.harga_satuan || 0).toLocaleString()}) = <b>Rp ${parseFloat(d.subtotal || 0).toLocaleString()}</b></li>`;
+            
+            if (isRetur) {
+                htmlRetur += liItem;
+            } else {
+                htmlTerima += liItem;
+            }
+        });
+
+        const totalQtyBal = details.reduce((sum, d) => {
+            const matchedBrg = dbBarang.find(b => String(b.id) === String(d.barang_id) || String(b.id) === String(d.id_barang));
+            return sum + qtyKeBal(Number(d.qty || 0), 'pcs', matchedBrg);
+        }, 0);
+
+        let finalItemsHtml = '';
+        if (htmlTerima) {
+            finalItemsHtml += `<b>Barang Diterima (Masuk):</b><ul style="padding-left:15px; margin-top:5px; margin-bottom:10px; line-height:1.6;">${htmlTerima}</ul>`;
+        }
+        if (htmlRetur) {
+            finalItemsHtml += `<b style="color:var(--orange);">Barang Diretur (Kembali ke Supplier):</b><ul style="padding-left:15px; margin-top:5px; margin-bottom:10px; line-height:1.6; color:var(--orange);">${htmlRetur}</ul>`;
+        }
+        if (!htmlTerima && !htmlRetur) {
+            finalItemsHtml = '<ul style="padding-left:15px; margin:0;"><li>Tidak ada rincian detail barang</li></ul>';
+        }
+
+        document.getElementById('detailNotaContent').innerHTML = `
+            <b>No PB:</b> ${pb.no_pb || pb.id}<br>
+            <b>Supplier:</b> ${pb.supplier || pb.nama_supplier || '-'}<br>
+            <b>Tanggal:</b> ${pb.tanggal ? new Date(pb.tanggal).toLocaleDateString() : '-'}<br>
+            <hr style="border:1px dashed var(--border-line);">
+            ${finalItemsHtml}
+            <hr style="border:1px dashed var(--border-line);">
+            <b>Total Qty:</b> ${totalQtyBal.toLocaleString()} Bal<br>
+            <b>Total Rupiah:</b> Rp ${parseFloat(pb.total_rupiah || 0).toLocaleString()}
+        `;
+        document.getElementById('modalNota').style.display = 'flex';
+    }
+
+    function bukaNotaPengiriman(kirim) {
+        document.getElementById('modalTitle').innerText = "NOTA PENGIRIMAN & RINCIAN BARANG";
+        let htmlKirim = '';
+        let htmlRetur = '';
+        
+        let details = dbPengirimanDetail.filter(d => {
+            let pId = String(d.pengiriman_id || d.transaksi_pengiriman_id || d.id_pengiriman || '');
+            let nNota = String(d.no_nota || '');
+            return pId === String(kirim.id) || nNota === String(kirim.no_nota);
+        });
+        
+        details.forEach(d => {
+            let matchedBrg = carikanBarangDetail(d);
+            let namaBrg = matchedBrg ? matchedBrg.nama_barang : (d.nama_barang || 'Barang');
+            let sub = parseFloat(d.subtotal || (d.qty * d.harga_satuan) || 0);
+            let qtyText = formatQtyBarangDisplay(Number(d.qty || d.jumlah || 0), 'pcs', matchedBrg);
+            
+            let isRetur = (d.tipe || '').toLowerCase() === 'retur';
+            let liItem = `<li>${qtyText} - ${namaBrg} = <b>Rp ${sub.toLocaleString()}</b></li>`;
+            
+            if (isRetur) {
+                htmlRetur += liItem;
+            } else {
+                htmlKirim += liItem;
+            }
+        });
+
+        let finalItemsHtml = '';
+        if (htmlKirim) {
+            finalItemsHtml += `<b>Barang Terjual / Dikirim:</b><ul style="padding-left:15px; margin-top:5px; margin-bottom:10px; line-height:1.6;">${htmlKirim}</ul>`;
+        }
+        if (htmlRetur) {
+            finalItemsHtml += `<b style="color:var(--red);">Barang Diretur (Kembali dari Agen):</b><ul style="padding-left:15px; margin-top:5px; margin-bottom:10px; line-height:1.6; color:var(--red);">${htmlRetur}</ul>`;
+        }
+        if (!htmlKirim && !htmlRetur) {
+            finalItemsHtml = '<ul style="padding-left:15px; margin:0;"><li>Tidak ada rincian detail barang</li></ul>';
+        }
+
+        document.getElementById('detailNotaContent').innerHTML = `
+            <b>No Nota:</b> ${kirim.no_nota || '-'}<br>
+            <b>Nama Agen:</b> ${kirim.nama_agen || '-'}<br>
+            <b>Pembayaran Cash:</b> Rp ${Number(kirim.bayar_cash || 0).toLocaleString()}<br>
+            <b>Pembayaran Transfer:</b> Rp ${Number(kirim.bayar_transfer || 0).toLocaleString()}<br>
+            <b>Driver:</b> ${kirim.driver_1 || '-'}<br>
+            <hr style="border:1px dashed var(--border-line);">
+            ${finalItemsHtml}
+            <hr style="border:1px dashed var(--border-line);">
+            <b>Total Kirim:</b> Rp ${parseFloat(kirim.total_kirim || 0).toLocaleString()}<br>
+            <b>Total Retur:</b> Rp ${parseFloat(kirim.total_retur || 0).toLocaleString()}<br>
+            <b>Sisa Akhir:</b> Rp ${parseFloat(kirim.sisa_akhir || 0).toLocaleString()}
+        `;
+        document.getElementById('modalNota').style.display = 'flex';
+    }
+
+    async function prosesLogout() { await _supabase.auth.signOut(); window.location.replace("index.html"); }
+    initLaporan();
+
+    function updateNetworkStatus() {
+        const statusContainer = document.getElementById('networkStatus');
+        const statusText = document.getElementById('networkText');
+        
+        if (navigator.onLine) {
+            statusContainer.classList.remove('offline');
+            statusContainer.classList.add('online');
+            statusText.innerText = 'Online';
+        } else {
+            statusContainer.classList.remove('online');
+            statusContainer.classList.add('offline');
+            statusText.innerText = 'Offline';
+        }
+    }
+    
+    window.addEventListener('load', updateNetworkStatus);
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+</script>
+<script src="app-nav.js"></script>
+</body>
+</html>
